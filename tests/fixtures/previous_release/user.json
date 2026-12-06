@@ -1,0 +1,16 @@
+[
+  {
+    "id": "u-owner",
+    "username": "owner",
+    "role": "owner",
+    "session_epoch": 0,
+    "password": "scrypt:32768:8:1$qRz8JZCTIWQaxYEw$53bd74630515ed43f556ca213233d19d58c23c0ea89b8509931e41f082ee7de6aec436643f841706e389aba89af473266e04cc06dcbe6d9ac18f5c1db8aba08b"
+  },
+  {
+    "id": "u-admin",
+    "username": "helper",
+    "role": "admin",
+    "session_epoch": 2,
+    "password": "scrypt:32768:8:1$1pPOTTFPVdQ3oJCR$bde6a419a7dc1d2c4dba3ec771721798b36b40bdd2f790927c1cb6b94c3e6c761c7c841d978f1bcb7e9fa2441b2be2ba9725387e7a786b9226f9dad1a87b971d"
+  }
+]

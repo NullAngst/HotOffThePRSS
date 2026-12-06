@@ -48,9 +48,11 @@ fi
 
 cd /app || exit 1
 
-# Run migrations once, up front, so the scheduler and every gunicorn worker
-# start against an up-to-date data directory.
-python3 -c "import prss_core; prss_core.initialize()"
+# Upgrade the data folder from any earlier version, once, up front, so the
+# scheduler and every gunicorn worker start against current files. Does
+# nothing when everything is already current. A failure here stops the
+# container instead of starting on half-upgraded data.
+python3 -m prss.migrate.run_migrations
 
 scheduler_loop() {
   local child="" stopping=0 status

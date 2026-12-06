@@ -1,3 +1,15 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Data files, when run from the project folder without PRSS_DATA_DIR.
+/config.json
+/user.json
+/secret.key
+/prss_state.db*
+/.*.lock
+/*.bak
+/*.migrated
+
+# Local compose settings.
+/Docker/.env

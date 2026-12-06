@@ -19,7 +19,8 @@ RUN pip install --upgrade pip && pip install --upgrade -r requirements.txt
 
 # The application code lives in the image. Only data is on the volume, so
 # rebuilding the image is all an update needs.
-COPY main_web.py scheduler.py prss_core.py destinations.py ./
+COPY main_web.py scheduler.py ./
+COPY prss ./prss
 COPY templates ./templates
 COPY static ./static
 # Strip CRLF line endings in case the file was edited on Windows or in a

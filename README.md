@@ -25,8 +25,25 @@ Hot Off The PRSS is a self-hosted relay that watches RSS and Atom feeds and post
 
 Two processes run side by side:
 
-- `main_web.py` is the Flask web UI, served by gunicorn.
-- `scheduler.py` checks due feeds (several in parallel), posts new articles, and records results. Only one scheduler runs per data folder; a second one waits until the first stops.
+- `main_web.py` starts the Flask web UI, served by gunicorn.
+- `scheduler.py` starts the scheduler, which checks due feeds (several in parallel), posts new articles, and records results. Only one scheduler runs per data folder; a second one waits until the first stops.
+
+Both are short entry files. The code lives in `prss/`, one feature per file, grouped by what it touches:
+
+| Folder | What is in it |
+|---|---|
+| `prss/storage` | Data folder paths, atomic writes, locks, the SQLite connection and schema |
+| `prss/migrate` | Upgrading data from earlier versions. `run_migrations.py` owns the order; each step is its own file |
+| `prss/config` | Reading, writing and normalizing `config.json`, and feed cookies |
+| `prss/users` | Accounts: sign-in, passwords, roles, restore |
+| `prss/state` | What the state database remembers: seen articles, feed health, delivery log, sign-in throttle |
+| `prss/feeds` | Changes to feeds that the web UI asks for: add, edit, delete, pause, reorder, restore |
+| `prss/fetch` | Downloading and parsing feeds |
+| `prss/articles` | Turning feed entries into articles and the keys they are remembered by |
+| `prss/destinations` | One file per service (`send_discord.py`, `send_slack.py`, ...) plus validation and identity |
+| `prss/scheduler` | The scheduler loop. `check_feed.py` owns the order of one check; each step is its own file |
+| `prss/web` | Flask: request checks, one `routes_*.py` file per page group. Routes never touch files or the database directly |
+| `static/js` | The dashboard's scripts, one feature per file. `page_start.js` starts them in order |
 
 They share a data folder:
 
@@ -37,39 +54,21 @@ They share a data folder:
 | `secret.key` | Session signing key |
 | `prss_state.db` | SQLite: seen-article memory, feed health, delivery log, scheduler heartbeat |
 
-The data folder is the project folder by default. Set `PRSS_DATA_DIR` to put it somewhere else (Docker uses `/data`).
+The data folder is the project folder by default (the one holding `main_web.py`). Set `PRSS_DATA_DIR` to put it somewhere else (Docker uses `/data`).
 
 ## Running with Docker
 
-Prerequisites:
+Everything for Docker and Portainer is in the `Docker` folder, with step-by-step instructions in [Docker/README.md](Docker/README.md): a Portainer stack built from this repository, a Portainer Web editor stack with an image built on the host, plain Docker Compose, and upgrading from an earlier version.
 
-- Docker with the Compose plugin, or Portainer.
-- A folder on the host for the data. I use `/data/compose/hotofftheprss`.
-
-Steps:
+The quickest start, with Docker Compose:
 
 1. Clone the repository: `git clone https://github.com/NullAngst/HotOffThePRSS.git`
-2. Open `HotOffThePRSS/Docker/docker-compose.yml` in nano, or whichever editor you prefer.
-3. Change the left side of the `volumes:` line if your data folder lives somewhere else.
-4. Set `PUID` and `PGID` to the user that should own the data files. Run `id -u` and `id -g` on the host to get yours. The default is 1000, since that is the first user on most Linux installs.
-5. Start it: `cd HotOffThePRSS/Docker && docker compose up -d --build`
-6. Open `http://<server>:5000` and create the Owner account.
+2. Start it: `cd HotOffThePRSS/Docker && docker compose up -d --build`
+3. Open `http://<server>:5000` and create the Owner account.
 
-The container starts as root only long enough to hand the data folder to `PUID:PGID`, then runs everything as that user. Set `PUID=0` if you really want it to stay root.
+The data lands in `/data/compose/hotofftheprss` and the app runs as user 1000. To change either, see the variables in Docker/README.md.
 
-Logs: `docker logs -f hotofftheprss`
-
-Update: `cd HotOffThePRSS && git pull && cd Docker && docker compose up -d --build`
-
-Every build pulls the newest Python 3 image and the newest release of every package, since the compose file turns the build cache off. Builds take a little longer. In exchange nothing quietly goes out of date.
-
-### Portainer
-
-1. Stacks, Add stack, Build method: Repository.
-2. Repository URL `https://github.com/NullAngst/HotOffThePRSS.git`, reference `refs/heads/main`, compose path `Docker/docker-compose.yml`.
-3. Deploy.
-
-To update, open the stack and choose Pull and redeploy.
+The container starts as root only long enough to hand the data folder to `PUID:PGID`, then runs everything as that user. Every build pulls the newest Python 3 image and the newest release of every package, since the compose file turns the build cache off. Builds take a little longer. In exchange nothing quietly goes out of date.
 
 Now the dashboard is up, the scheduler is checking feeds in the background, and the container reports healthy only while both are running.
 
@@ -131,7 +130,9 @@ DO NOT run a second scheduler against the same data folder, for example the Dock
 
 ## Upgrading from an earlier version
 
-Stop the old version, update the code, start the new one. Nothing needs converting by hand.
+Stop the old version, update the code, start the new one. The data folder is upgraded on start, by itself, with backups kept. Nothing needs converting by hand. Docker and Portainer steps, what each upgrade step does, and how to roll back are in [Docker/README.md](Docker/README.md#upgrading-from-an-earlier-version).
+
+Without Docker: stop both services, `git pull`, `venv/bin/pip install --upgrade -r Docker/requirements.txt`, start both services. The systemd units above keep working as they are; `main_web.py` and `scheduler.py` have not moved.
 
 On first start the new version:
 
@@ -141,9 +142,7 @@ On first start the new version:
 - Imports `sent_articles.yaml` and `feed_state.json` from very old versions and renames them to `*.migrated`.
 - Re-hashes each password with Werkzeug's current method the next time that person signs in.
 
-Docker users: the container now runs as `PUID:PGID` (default 1000:1000) instead of root, and changes the owner of the files in the data folder on first start. If that folder is on a share where the owner can not be changed, it logs a warning and keeps running as root.
-
-`convert_config.sh` is gone; the app converts old configs itself.
+The December 2026 release moved the code into `prss/` without changing the data format, so upgrading to it and rolling back from it both need nothing beyond the usual steps.
 
 Rolling back works: rename any `*.migrated` files back and restore the newest `.pre-v*.bak` files. An older version started without them seeds every destination again, so it does not flood channels either.
 
@@ -247,7 +246,9 @@ If `user.json` becomes unreadable, sign-in and first-time setup are both blocked
 | `PRSS_MAX_POSTS_PER_CHECK` | `20` | Per destination. Beyond this the oldest new articles are skipped and logged, which guards against a feed that suddenly changes all its article ids |
 | `PRSS_USER_AGENT` | current Chrome | Default User-Agent for feed requests. The built-in one follows Chrome's release schedule by date, so it never needs a manual bump. A feed's own setting overrides it |
 | `PRSS_TELEGRAM_API` | `https://api.telegram.org` | Only for a self-hosted Telegram Bot API server |
-| `PRSS_BIND` | `[::]:5000` | Docker only. Address gunicorn listens on |
+| `PRSS_BIND` | `[::]:5000` | Docker only. Address gunicorn listens on inside the container |
+| `PRSS_DATA_PATH` | `/data/compose/hotofftheprss` | Docker Compose only. Host folder mounted as the data folder |
+| `PRSS_PORT` | `5000` | Docker Compose only. Host port for the dashboard |
 
 ## Notes and limits
 
@@ -257,4 +258,4 @@ If `user.json` becomes unreadable, sign-in and first-time setup are both blocked
 - The login throttle keys on client address. Behind a reverse proxy without `PRSS_TRUST_PROXY=1`, every client shares one address.
 - Anyone with an account can make the server fetch any address through Preview, Send test or a feed. Only give accounts to people you trust with that.
 
-Developers: `pip install pytest && python -m pytest tests` runs the test suite, which spins up a local feed and destination and checks the duplicate cases above. See `maintenance.md` for upkeep.
+Developers: `pip install pytest && python -m pytest tests` runs the test suite. It spins up a local feed and destination and checks the duplicate cases above, and upgrades a data folder written by the previous release (`tests/fixtures/previous_release`) to make sure nothing is reposted or lost. See `maintenance.md` for upkeep.
