@@ -2,6 +2,8 @@
 
 import time
 
+from prss.duration_text import duration_text
+
 INTERVAL_UNITS = {"seconds": 1, "minutes": 60, "hours": 3600}
 
 
@@ -44,6 +46,16 @@ def interval_parts(seconds):
     return seconds, "seconds"
 
 
+def hours_or_days(seconds):
+    """(value, unit) for the hours/days fields of the digest and alert forms."""
+    seconds = int(seconds)
+    if seconds % 86400 == 0:
+        return seconds // 86400, "days"
+    if seconds % 3600 == 0:
+        return seconds // 3600, "hours"
+    return round(seconds / 3600, 2), "hours"
+
+
 def parse_interval(form):
     """Seconds from the interval fields, or 0 when the input is unusable."""
     try:
@@ -56,3 +68,4 @@ def parse_interval(form):
 def register(app):
     app.jinja_env.filters["ago"] = ago
     app.jinja_env.filters["iso"] = iso
+    app.jinja_env.filters["duration"] = duration_text

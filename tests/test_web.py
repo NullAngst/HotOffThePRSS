@@ -10,6 +10,7 @@ from werkzeug.security import generate_password_hash
 from prss.storage import data_paths
 from prss.storage.db_connect import db
 from prss.storage.meta_store import get_meta
+from prss.storage.db_schema import DB_SCHEMA_VERSION
 from prss.migrate.run_migrations import initialize
 from prss.config.config_store import save_config
 from prss.users.user_store import edit_users, load_users
@@ -162,7 +163,7 @@ def test_schema_2_database_is_upgraded(tmp_path):
     with db() as conn:
         row = conn.execute("SELECT last_parsed FROM source_state").fetchone()
         assert row[0] == 1700000000
-        assert get_meta(conn, "schema_version") == "3"
+        assert get_meta(conn, "schema_version") == str(DB_SCHEMA_VERSION)
     assert initialize() == []
 
 
@@ -172,7 +173,8 @@ def test_every_page_renders(web):
     login(client)
     save_config({"FEEDS": [{"id": "f1", "name": "F", "url": "https://ex.test/f",
                                  "webhooks": [{"type": "discord", "url": "https://discord.com/api/webhooks/1/abc"}]}]})
-    for page in ("/", "/add", "/edit/f1", "/feeds/bulk", "/settings", "/settings/users/add",
+    for page in ("/", "/digests", "/add", "/add?mode=digest", "/edit/f1", "/feeds/bulk", "/settings",
+                 "/settings/users/add", "/settings/two-factor", "/alerts", "/feeds/opml", "/feeds/opml/export",
                  "/backup-restore", "/backup/download", "/backup/users/download", "/api/status"):
         r = client.get(page)
         assert r.status_code == 200, page

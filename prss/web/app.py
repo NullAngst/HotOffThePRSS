@@ -13,13 +13,24 @@ from prss.storage import data_paths
 from prss.storage.secret_key import get_secret_key
 from prss.migrate.run_migrations import initialize
 from prss.users.role_rules import rank, can_manage, ROLE_NAMES
+from prss.state.alerts_overview import current_alert_count
 from prss.web import (request_user, csrf_check, security_headers, time_format, error_handlers,
                       routes_auth, routes_health, routes_dashboard, routes_feeds, routes_bulk_edit,
-                      routes_feed_tools, routes_settings, routes_users, routes_backup)
+                      routes_feed_tools, routes_settings, routes_users, routes_backup, routes_alerts,
+                      routes_opml, routes_two_factor)
 from prss.web.asset_version import asset_version
 
 SESSION_DAYS = 30
 STATIC_CACHE_SECONDS = 3600
+
+
+def _alert_count():
+    """For the Alerts badge in the navigation; a page still renders if the
+    database is busy."""
+    try:
+        return current_alert_count()
+    except Exception:
+        return 0
 
 
 def create_app():
@@ -54,10 +65,11 @@ def create_app():
     @app.context_processor
     def page_globals():
         return {"csrf_token": csrf_check.csrf_token(), "rank": rank, "can_manage": can_manage,
-                "role_names": ROLE_NAMES, "asset_version": version}
+                "role_names": ROLE_NAMES, "asset_version": version, "alert_count": _alert_count}
 
     for routes in (routes_auth, routes_health, routes_dashboard, routes_feeds, routes_bulk_edit,
-                   routes_feed_tools, routes_settings, routes_users, routes_backup):
+                   routes_feed_tools, routes_settings, routes_users, routes_backup, routes_alerts,
+                   routes_opml, routes_two_factor):
         routes.register(app)
     return app
 

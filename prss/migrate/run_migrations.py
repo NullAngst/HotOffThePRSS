@@ -18,11 +18,13 @@ from prss.migrate.users_file import upgrade_users_file
 from prss.migrate.schema_1_legacy_import import upgrade_to_schema_1
 from prss.migrate.schema_2_source_state import upgrade_to_schema_2
 from prss.migrate.schema_3_last_parsed import upgrade_to_schema_3
+from prss.migrate.schema_4_alerts_digests import upgrade_to_schema_4
 
 DB_STEPS = (
     (1, upgrade_to_schema_1),
     (2, upgrade_to_schema_2),
     (3, upgrade_to_schema_3),
+    (4, upgrade_to_schema_4),
 )
 
 

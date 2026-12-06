@@ -661,3 +661,28 @@ fieldset.panel { min-width: 0; }
 .source-status.ok { color: var(--ok); }
 .source-status.bad { color: var(--bad); }
 .feed-host .tag { margin-left: 4px; }
+
+/* --- Alerts, digests, filters, 2FA, OPML ----------------------------------- */
+.nav-badge { display: inline-block; min-width: 1.4em; padding: 0 6px; margin-left: 4px; border-radius: 999px;
+  background: var(--bad); color: var(--surface); font-size: .72rem; font-weight: 700; line-height: 1.5; text-align: center; }
+.digest-next { display: block; color: var(--ink-3); }
+.digest-fields { margin-top: 12px; }
+.radio-row { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.hook-template { grid-column: 1 / -1; margin-top: 4px; }
+.hook-template summary { cursor: pointer; color: var(--ink-2); font-size: .9rem; }
+.hook-template textarea { width: 100%; }
+.pick-list { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px; }
+.pick-list code { color: var(--ink-3); margin-left: 6px; }
+.problem-text { max-width: 34ch; overflow-wrap: anywhere; }
+.alert-state.is-raised { color: var(--bad); font-weight: 600; }
+.bad-text { color: var(--bad); }
+.alert-log small { display: block; }
+.code-input { font-family: var(--mono); letter-spacing: .15em; font-size: 1.15rem; }
+.secret-key { display: inline-block; margin-top: 4px; letter-spacing: .08em; }
+.qr { margin: 12px 0; }
+.qr img { display: block; background: #fff; padding: 8px; border-radius: var(--r-ctl); }
+.steps { padding-left: 1.2em; display: grid; gap: 10px; }
+.recovery-codes { columns: 2; gap: 24px; font-size: 1.05rem; padding-left: 1.6em; }
+.recovery-codes li { margin: 4px 0; }
+form.panel > h3 { margin-top: 22px; }
+form.panel > .field-row { margin-top: 6px; }

@@ -88,7 +88,18 @@ def test_previous_release_data_folder(fresh_dir, site):
     conn.commit()
     conn.close()
 
-    assert initialize() == []                   # nothing to convert: same format
+    report = initialize()
+    assert any("config.json upgraded to version 5" in r for r in report)
+    assert any("schema 4" in r for r in report)
+    assert initialize() == []                   # once is enough
+    cfg = load_config()
+    # Everything keeps working as before: alerts on after 24 hours, no
+    # templates, no filters, no digests, nowhere to send alerts yet.
+    assert cfg["ALERTS"] == {"destinations": [], "default_after": 86400}
+    for f in cfg["FEEDS"]:
+        assert f["alert_enabled"] is True and f["alert_after"] == 86400
+        assert "mode" not in f and "filters" not in f
+        assert all("template" not in h for h in f["webhooks"])
 
     a = [{"title": "Old A", "guid": "a1", "date": NOW - 7200},
          {"title": "Posted A", "guid": "a2", "date": NOW - 600}]

@@ -51,8 +51,13 @@
       ps.title = ps.textContent;
       ps.classList.toggle("is-bad", !!v.delivery_failing);
       setTime(feed.querySelector('[data-field="last_post_time"]'), v.last_post_time);
-      var nextT = feed.querySelector("time[data-future]");
+      var nextT = feed.querySelector('time[data-future]:not([data-field="digest_next"])');
       if (nextT && v.next_check) setTime(nextT, v.next_check);
+      if (v.digest) {
+        setTime(feed.querySelector('[data-field="digest_next"]'), v.digest_next);
+        var waiting = feed.querySelector('[data-field="digest_waiting"]');
+        if (waiting) waiting.textContent = v.digest_waiting;
+      }
     }
 
     function updateCounts() {

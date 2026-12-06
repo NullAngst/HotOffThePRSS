@@ -1,14 +1,16 @@
 {% extends "base.html" %}
 {% from "_icons.html" import status_glyph %}
-{% block title %}Feeds{% endblock %}
+{% block title %}{{ 'Digests' if digests else 'Feeds' }}{% endblock %}
 {% block page_class %}page-wide{% endblock %}
 {% block content %}
 <div class="board" id="board" data-status-url="{{ url_for('api_status') }}" data-reorder-url="{{ url_for('api_reorder') }}">
   <section class="feeds-panel" aria-labelledby="feeds-title">
     <div class="board-head">
       <div class="board-title">
-        <h1 id="feeds-title">Feeds</h1>
+        <h1 id="feeds-title">{{ 'Digests' if digests else 'Feeds' }}</h1>
+        {% if digests %}<a class="btn btn-primary" href="{{ url_for('add_feed', mode='digest') }}">Add digest</a>{% endif %}
         {% if feeds %}<a class="btn" href="{{ url_for('bulk_edit') }}">Edit all</a>{% endif %}
+        {% if not digests %}<a class="btn btn-quiet" href="{{ url_for('opml_page') }}">Import or export</a>{% endif %}
       </div>
       {% if feeds %}
       <div class="board-tools">
@@ -92,9 +94,21 @@
           </div>
           <div class="c-post">
             <span class="post-status{{ ' is-bad' if f.delivery_failing }}" data-field="last_post_status">{{ f.last_post_status or 'Nothing posted yet' }}</span>
+            {% if f.digest %}
+            <small class="digest-next">{% if f.digest_next %}Next <time data-field="digest_next" data-future="1" data-ts="{{ f.digest_next }}" datetime="{{ f.digest_next|iso }}">{{ f.digest_next|ago(true) }}</time>{% else %}Starts at the first check{% endif %}</small>
+            {% else %}
             <time data-field="last_post_time" data-ts="{{ f.last_post_time or '' }}" datetime="{{ f.last_post_time|iso }}">{{ f.last_post_time|ago if f.last_post_time else '' }}</time>
+            {% endif %}
           </div>
           <div class="c-actions">
+            {% if f.digest %}
+            <form method="post" action="{{ url_for('send_digest_now', feed_id=f.id) }}" class="js-check">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="icon-btn" title="Send digest now" aria-label="Send the {{ f.name }} digest now">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-4 16-4-7z"/><path d="m12 13 8-9"/></svg>
+              </button>
+            </form>
+            {% endif %}
             <form method="post" action="{{ url_for('force_check_feed', feed_id=f.id) }}" class="js-check">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <button type="submit" class="icon-btn" title="Check now" aria-label="Check {{ f.name }} now">
@@ -133,6 +147,9 @@
               </ul>
               {% endif %}
               {% if f.cookies %}<p class="muted"><span class="tag">cookies</span> Fetched with saved cookies.</p>{% endif %}
+              {% if f.digest_text %}<p class="muted"><span class="tag">digest</span> {{ f.digest_text }}. <span data-field="digest_waiting">{{ f.digest_waiting }}</span> waiting.</p>{% endif %}
+              {% if f.filtered %}<p class="muted"><span class="tag">filters</span> Only articles matching its keyword filters are sent.</p>{% endif %}
+              <p class="muted"><span class="tag">alerts</span> {% if f.alert_enabled %}After {{ f.alert_after|duration }} of problems.{% else %}Off for this {{ 'digest' if f.digest else 'feed' }}.{% endif %}</p>
               {% for src in f.sources if src.redirected_to %}
               <div class="callout callout-warn">
                 <p>{% if f.sources|length == 1 %}This feed{% else %}<span class="mono">{{ src.url }}</span>{% endif %} now answers from a different address. Updating it avoids an extra request on every check and keeps working if the old address stops redirecting.</p>
@@ -153,7 +170,7 @@
               <h3>Destinations</h3>
               {% if f.hooks %}
               <ul class="dest-list">
-                {% for h in f.hooks %}<li><span><span class="tag">{{ h.type }}</span>{{ h.label or 'Unlabeled' }}</span><code>{{ h.masked }}</code></li>{% endfor %}
+                {% for h in f.hooks %}<li><span><span class="tag">{{ h.type }}</span>{{ h.label or 'Unlabeled' }}{% if h.template %} <small class="muted">(template)</small>{% endif %}</span><code>{{ h.masked }}</code></li>{% endfor %}
               </ul>
               {% else %}<p class="muted">This feed has nowhere to post. Edit it to add a destination.</p>{% endif %}
             </div>
@@ -174,9 +191,16 @@
     <p class="empty-filter" id="empty-filter" hidden>No feeds match. <button type="button" class="linklike" id="clear-filters">Show all feeds</button></p>
     {% else %}
     <div class="empty">
+      {% if digests %}
+      <h2>No digests yet</h2>
+      <p>A digest collects a busy feed's new articles and sends them as one list of headlines every few hours or once a day, instead of one message per article.</p>
+      <a class="btn btn-primary" href="{{ url_for('add_feed', mode='digest') }}">Add your first digest</a>
+      {% else %}
       <h2>No feeds yet</h2>
       <p>Add an RSS or Atom feed and choose where it should post: Discord, Slack, Matrix, Telegram and more. Articles already in the feed are skipped; only new ones are posted.</p>
       <a class="btn btn-primary" href="{{ url_for('add_feed') }}">Add your first feed</a>
+      <a class="btn" href="{{ url_for('opml_page') }}">Import from OPML</a>
+      {% endif %}
     </div>
     {% endif %}
   </section>

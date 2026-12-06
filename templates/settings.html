@@ -22,6 +22,14 @@
 
   <section class="panel">
     <div class="panel-head">
+      <h2>Two-factor sign-in</h2>
+      <a class="btn btn-sm" href="{{ url_for('two_factor_page') }}">{{ 'Manage' if g.user.totp_secret else 'Set up' }}</a>
+    </div>
+    <p class="hint">{% if g.user.totp_secret %}<span class="tag">On</span> Signing in asks for a code from your authenticator app.{% else %}Off. Add a code from an authenticator app such as Aegis or Google Authenticator to your sign-in.{% endif %}</p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
       <h2>People</h2>
       {% if rank(g.user.role) >= 2 %}<a class="btn btn-sm" href="{{ url_for('add_user') }}">Add a person</a>{% endif %}
     </div>
@@ -32,7 +40,7 @@
         <tbody>
         {% for u in users %}
         <tr>
-          <td>{{ u.username }}{% if u.id == g.user.id %} <span class="tag">You</span>{% endif %}</td>
+          <td>{{ u.username }}{% if u.id == g.user.id %} <span class="tag">You</span>{% endif %}{% if u.totp_secret %} <span class="tag" title="Two-factor sign-in is on">2FA</span>{% endif %}</td>
           <td>
             {% if g.user.role == 'owner' and can_manage(g.user, u) %}
             <form method="post" action="{{ url_for('set_role', user_id=u.id) }}" class="inline-form js-autosubmit">
@@ -50,6 +58,12 @@
           <td class="row-actions">
             {% if can_manage(g.user, u) %}
             <a class="btn btn-sm btn-quiet" href="{{ url_for('reset_password_page', user_id=u.id) }}">Set password</a>
+            {% if u.totp_secret %}
+            <form method="post" action="{{ url_for('remove_two_factor', user_id=u.id) }}" data-confirm="Remove two-factor sign-in from {{ u.username }}? Use this when they lost their phone and recovery codes. They are signed out and can set it up again.">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="btn btn-sm btn-quiet">Remove 2FA</button>
+            </form>
+            {% endif %}
             <form method="post" action="{{ url_for('delete_user', user_id=u.id) }}" data-confirm="Delete {{ u.username }}? They are signed out immediately.">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <button type="submit" class="btn btn-sm btn-danger-quiet">Delete</button>

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Two-factor sign-in{% endblock %}
+{% block content %}
+<div class="form-page narrow">
+  <header class="form-head">
+    <a class="back" href="{{ url_for('settings') }}">Back to settings</a>
+    <h1>Two-factor sign-in</h1>
+  </header>
+  {% if enabled %}
+  <section class="panel stack">
+    <p><span class="tag">On</span> Signing in asks for a code from your authenticator app after your password. {{ codes_left }} recovery code{{ '' if codes_left == 1 else 's' }} left.</p>
+  </section>
+  <form method="post" action="{{ url_for('two_factor_recovery_codes') }}" class="panel stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <h2>New recovery codes</h2>
+    <p class="hint">Replaces all your recovery codes. The old ones stop working.</p>
+    <label class="field"><span>Password</span><input type="password" name="password" required autocomplete="current-password"></label>
+    <label class="field"><span>Code from your app</span><input type="text" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="12" class="code-input"></label>
+    <div class="form-actions"><button type="submit" class="btn">Make new recovery codes</button></div>
+  </form>
+  <form method="post" action="{{ url_for('two_factor_disable') }}" class="panel stack" data-confirm="Turn off two-factor sign-in? Your password alone will be enough to sign in.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <h2>Turn off</h2>
+    <label class="field"><span>Password</span><input type="password" name="password" required autocomplete="current-password"></label>
+    <label class="field"><span>Code from your app, or a recovery code</span><input type="text" name="code" required autocomplete="one-time-code" maxlength="12" class="code-input"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-danger">Turn off two-factor sign-in</button></div>
+  </form>
+  {% else %}
+  <form method="post" action="{{ url_for('two_factor_enable') }}" class="panel stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <p>Signing in will also ask for a 6-digit code from an authenticator app on your phone. Aegis, Google Authenticator, 2FAS and any other TOTP app work.</p>
+    <ol class="steps">
+      <li>In your app, add an account and scan this code.
+        <div class="qr"><img src="{{ qr }}" alt="QR code for your authenticator app" width="220" height="220"></div>
+        Can not scan? Enter this key by hand, as a time-based code: <code class="selectable secret-key">{{ secret }}</code>
+      </li>
+      <li>Enter the 6-digit code the app shows, and your password.</li>
+    </ol>
+    <label class="field"><span>Code from your app</span><input type="text" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="12" class="code-input"></label>
+    <label class="field"><span>Password</span><input type="password" name="password" required autocomplete="current-password"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">Turn on two-factor sign-in</button></div>
+    <p class="hint">Turning it on signs out your other devices. You get recovery codes next; keep them somewhere safe.</p>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

@@ -9,11 +9,15 @@ import uuid
 
 from prss.destinations.destination_normalize import normalize_destination
 from prss.destinations.destination_key import destination_key
+from prss.config.alert_settings import normalize_feed_alerts, normalize_alerts_section
+from prss.config.digest_settings import normalize_feed_digest
+from prss.config.filter_settings import normalize_feed_filters
 
 # 2: normalized ids and webhooks.  3: destination types (Discord, Slack,
 # Matrix, ...), per-feed cookies and User-Agent.  4: extra source addresses
-# per feed ("extra_urls").
-CONFIG_VERSION = 4
+# per feed ("extra_urls").  5: alerts (ALERTS section, alert_enabled and
+# alert_after per feed), digests, keyword filters, message templates.
+CONFIG_VERSION = 5
 MAX_SOURCES = 20
 
 MIN_INTERVAL = 30
@@ -109,6 +113,7 @@ def normalize_config(data):
     if not isinstance(feeds_in, list):
         feeds_in = []
 
+    alerts = normalize_alerts_section(data.get("ALERTS"))
     seen_ids, feeds = set(), []
     for idx, feed in enumerate(feeds_in):
         if not isinstance(feed, dict):
@@ -139,10 +144,14 @@ def normalize_config(data):
                 f[opt] = v
             else:
                 f.pop(opt, None)
+        normalize_feed_alerts(f, alerts["default_after"], _as_bool)
+        normalize_feed_digest(f)
+        normalize_feed_filters(f)
         feeds.append(f)
 
     out = dict(data)
     out["FEEDS"] = feeds
+    out["ALERTS"] = alerts
     out["version"] = CONFIG_VERSION
     changed = json.dumps(out, sort_keys=True, default=str) != original
     return out, changed

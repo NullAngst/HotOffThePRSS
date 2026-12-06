@@ -5,6 +5,8 @@ from prss.http_url import host_of
 from prss.config.feed_lookup import feed_urls
 from prss.destinations.destination_types import type_name
 from prss.destinations.destination_describe import describe_destination
+from prss.config.digest_settings import is_digest
+from prss.config.digest_schedule import next_digest_time
 from prss.web.time_format import human_interval
 
 
@@ -24,7 +26,7 @@ def _status(feed, st):
     return "ok", "Healthy"
 
 
-def feed_view(feed, st):
+def feed_view(feed, st, waiting=0):
     st = st or {}
     status, label = _status(feed, st)
     delivery_failing = st.get("last_post_ok") == 0 and bool(st.get("last_post_status"))
@@ -45,12 +47,21 @@ def feed_view(feed, st):
         "last_post_time": st.get("last_post_time"),
         "last_post_ok": st.get("last_post_ok"),
         "delivery_failing": delivery_failing,
+        "digest": is_digest(feed),
+        "digest_waiting": waiting,
+        "digest_next": next_digest_time(feed, st.get("last_digest")) if is_digest(feed) else None,
     }
 
 
-def feed_row(feed, st, source_rows):
+def digest_text(feed):
+    every = human_interval(feed.get("digest_every") or 86400).replace("every ", "")
+    at = feed.get("digest_at")
+    return f"Digest every {every}" + (f" at {at} ({feed.get('digest_tz') or 'UTC'})" if at else "")
+
+
+def feed_row(feed, st, source_rows, waiting=0):
     """feed_view plus what only the full page needs."""
-    v = feed_view(feed, st)
+    v = feed_view(feed, st, waiting)
     urls = feed_urls(feed)
     sources = []
     for u in urls:
@@ -61,9 +72,11 @@ def feed_row(feed, st, source_rows):
     v.update(sources=sources, search_urls=" ".join(urls).lower(),
              name=feed["name"], url=feed["url"], host=host_of(feed["url"]),
              interval=feed["update_interval"], interval_text=human_interval(feed["update_interval"]),
-             cookies=bool(feed.get("cookies")),
-             hooks=[{"label": h["label"], "type": type_name(h), "masked": describe_destination(h)}
-                    for h in feed["webhooks"]])
+             cookies=bool(feed.get("cookies")), filtered=bool(feed.get("filters")),
+             alert_enabled=feed.get("alert_enabled", True), alert_after=feed.get("alert_after", 86400),
+             digest_text=digest_text(feed) if is_digest(feed) else None,
+             hooks=[{"label": h["label"], "type": type_name(h), "masked": describe_destination(h),
+                     "template": bool(h.get("template"))} for h in feed["webhooks"]])
     return v
 
 

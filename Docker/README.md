@@ -91,7 +91,9 @@ What the start-up upgrade does, depending on how old the data is:
 - `config.json` gets the current format. Old `webhook_url` and `webhook_urls` fields become `webhooks`, every destination gets a service type, and missing or duplicate feed ids are fixed. The original is kept as `config.json.pre-v4.bak`.
 - `user.json` from the single-user era gets ids and roles, and the first account becomes the Owner. The original is kept as `user.json.pre-v2.bak`.
 - `sent_articles.yaml` and `feed_state.json` from the versions before SQLite are imported into `prss_state.db` and renamed to `*.migrated`.
-- `prss_state.db` is moved to the current schema (3). Feeds that were running carry on without being seeded again.
+- `prss_state.db` is moved to the current schema (4). Feeds that were running carry on without being seeded again.
+- Alerts arrive turned on for every feed, after 24 hours of trouble, with nowhere to send them yet: they are only listed on the Alerts page until you add a destination there. A feed that was already failing counts its problem from the upgrade, so upgrading never sends a burst of alerts.
+- Templates, keyword filters and digests stay off. Nothing needs editing.
 - Passwords stored with an older hash method are re-hashed the next time each person signs in.
 
 ### Upgrading to the restructured code (December 2026)
@@ -101,6 +103,12 @@ This release moved the code into the `prss/` folder. The data format did not cha
 - The Dockerfile copies `prss/` into the image. A stack that builds from the repository picks that up on its own. If you keep a modified copy of the Dockerfile somewhere, update its `COPY` lines to match this one.
 - `main_web.py` and `scheduler.py` are still in the same place, so a non-Docker install under systemd keeps working with the same unit files after `git pull` and a restart.
 - Rolling back is safe. The previous release reads the data folder exactly as this one leaves it.
+
+### Upgrading to the release with digests, alerts and two-factor sign-in
+
+Also just stop, pull, start. The start-up upgrade moves `config.json` to version 5 (backup `config.json.pre-v5.bak`) and `prss_state.db` to schema 4, and the log shows both. The image needs four new packages (`pyotp`, `qrcode`, `defusedxml`, `tzdata`), which the build installs on its own.
+
+Rolling back from it to the restructured release works: that version starts on the upgraded folder and leaves the newer database as it is. What it can not know about: digests post article by article again, and message templates are dropped the next time a feed is saved there. Two-factor sign-in is ignored by it, so roll back only if you can accept password-only sign-in until you upgrade again.
 
 ### Rolling back
 
@@ -120,3 +128,4 @@ An older version started without its old memory seeds every destination again be
 | Dashboard is empty after an upgrade | The data folder changed. If you had edited the volume line in an older compose file, set `PRSS_DATA_PATH` to that folder |
 | "Another scheduler is already using this data directory" | A second container or a systemd service uses the same folder. Stop one |
 | Healthy in Portainer but feeds do not post | Open the dashboard and look at Needs attention and the Recent deliveries panel; they say why |
+| The Owner is locked out of two-factor sign-in | `docker exec -it hotofftheprss python3 -m prss.users.two_factor_reset_cli OWNERNAME`, then sign in with the password and set it up again |

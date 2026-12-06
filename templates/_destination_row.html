@@ -1,0 +1,41 @@
+{#- One destination row, used by the feed form and the Alerts page.
+    Import "with context" so dest_types and template_help are visible. -#}
+{% macro hook_row(h=None, with_template=True) -%}
+{%- set t = h.type if h else 'discord' -%}
+{%- set meta = dest_types[t] -%}
+<div class="hook-row" data-type="{{ t }}">
+  <div class="hook-fields">
+    <label class="field hook-type"><span>Service</span>
+      <select name="dest_type" class="js-dest-type">
+        {% for k, m in dest_types.items() %}<option value="{{ k }}" {% if k == t %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
+      </select></label>
+    <label class="field hook-label"><span>Label</span>
+      <input type="text" name="dest_label" value="{{ h.label if h else '' }}" placeholder="Tech server, #news" maxlength="120" autocomplete="off"></label>
+    {% for f in ('url', 'target', 'token') %}
+    {%- set spec = meta.fields.get(f) -%}
+    <label class="field hook-f hook-{{ f }}" data-field="{{ f }}" {% if not spec %}hidden{% endif %}><span class="js-flabel">{{ spec[0] if spec else '' }}</span>
+      <input type="{{ 'password' if f == 'token' else 'text' }}" name="dest_{{ f }}" value="{{ (h[f] if h and h[f] is defined else '') }}"
+             placeholder="{{ spec[1] if spec else '' }}" autocomplete="{{ 'new-password' if f == 'token' else 'off' }}" spellcheck="false"
+             {% if f == 'url' %}inputmode="url"{% endif %}></label>
+    {% endfor %}
+  </div>
+  <div class="hook-actions">
+    <button type="button" class="btn btn-sm js-test-hook">Send test</button>
+    <button type="button" class="icon-btn js-remove-hook" aria-label="Remove this destination" title="Remove">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <p class="hint hook-help js-dest-help">{{ meta.help }}</p>
+  {% if with_template %}
+  <details class="hook-template"{% if h and h.template %} open{% endif %}>
+    <summary>Message template{% if h and h.template %} <span class="tag">custom</span>{% else %} <small>(optional)</small>{% endif %}</summary>
+    <label class="field"><span class="sr">Message template</span>
+      <textarea name="dest_template" rows="3" class="mono" maxlength="2000" spellcheck="false" placeholder="{{ '{title}' }}&#10;{{ '{link}' }}">{{ h.template if h and h.template else '' }}</textarea>
+      <small>{{ template_help }}</small></label>
+  </details>
+  {% else %}
+  <input type="hidden" name="dest_template" value="">
+  {% endif %}
+  <p class="hook-result" aria-live="polite"></p>
+</div>
+{%- endmacro %}

@@ -8,6 +8,7 @@ from prss.users.user_create import create_user
 from prss.users.user_password import set_password
 from prss.users.user_role import set_role as save_role, ASSIGNABLE_ROLES
 from prss.users.user_delete import delete_user as remove_user
+from prss.users.two_factor_setup import remove_two_factor as remove_2fa
 from prss.users.user_action_error import UserActionError
 from prss.web.role_gate import require_role
 
@@ -102,6 +103,24 @@ def reset_password_page(user_id):
     return _back(f"Set a new password for {target['username']} and signed them out.", "success")
 
 
+def remove_two_factor(user_id):
+    """For someone locked out of their authenticator: the Owner can do this
+    for anyone, a Super Admin for Admins. Nobody can for the Owner here; the
+    Owner uses a recovery code or the server command."""
+    target, err = _target(user_id)
+    if err:
+        return _back(err)
+    try:
+        had = remove_2fa(user_id)
+    except UserActionError as e:
+        return _back(str(e))
+    print(f"[web] {g.user['username']} removed two-factor sign-in from {target['username']}", flush=True)
+    if not had:
+        return _back(f"{target['username']} did not have two-factor sign-in on.", "warning")
+    return _back(f"Removed two-factor sign-in from {target['username']} and signed them out. "
+                 "They can set it up again under Settings.", "success")
+
+
 def delete_user(user_id):
     target, err = _target(user_id)
     if err:
@@ -121,3 +140,5 @@ def register(app):
     app.add_url_rule("/settings/users/force-reset-password/<user_id>", "force_reset_password",
                      reset_password_page, methods=["POST"])
     app.add_url_rule("/settings/users/delete/<user_id>", "delete_user", delete_user, methods=["POST"])
+    app.add_url_rule("/settings/users/remove-2fa/<user_id>", "remove_two_factor", remove_two_factor,
+                     methods=["POST"])

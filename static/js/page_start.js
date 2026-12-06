@@ -11,4 +11,5 @@
   P.initBulkEdit();
   P.initFeedFormDestinations();
   P.initFeedFormSources();
+  P.initFeedFormDelivery();
 })(window.PRSS = window.PRSS || {});

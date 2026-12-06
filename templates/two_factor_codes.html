@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Recovery codes{% endblock %}
+{% block content %}
+<div class="form-page narrow">
+  <header class="form-head">
+    <h1>{{ 'Two-factor sign-in is on' if first else 'New recovery codes' }}</h1>
+    <p class="lede">These codes get you in if you lose your phone. Each works once. This is the only time they are shown, so save them now: a password manager, or printed and put away.</p>
+  </header>
+  <section class="panel stack">
+    <ol class="recovery-codes mono selectable">
+      {% for c in codes %}<li>{{ c }}</li>{% endfor %}
+    </ol>
+    <div class="form-actions"><a class="btn btn-primary" href="{{ url_for('settings') }}">I saved them</a></div>
+  </section>
+</div>
+{% endblock %}

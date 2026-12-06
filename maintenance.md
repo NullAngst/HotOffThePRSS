@@ -36,6 +36,8 @@ The trade-off of not pinning: a brand-new Python release can, rarely, break a pa
 | Destination APIs | `prss/destinations/send_*.py` | Send test to one destination of each type you use. Breaking API changes show up there first, and each service's code is in its own file |
 | Discord, Slack, Telegram limits | the `*_LIMIT` constants at the top of each `send_*.py` | Title 256, embed description 4096, Telegram 4096, Slack section 3000. Check the services' docs if posts start getting refused |
 | Tracking parameter list | `prss/articles/entry_identity.py`, `TRACKING_PARAM` | If a feed's links carry a new click-tracking parameter that changes every download, add it here |
+| 2FA, OPML, time zone packages | `Docker/requirements.txt` | `pyotp`, `qrcode`, `defusedxml`, `tzdata`. Lower bounds only, like the rest. If a new release of one breaks, `tests/test_two_factor.py` and `tests/test_opml.py` fail first |
+| Digest length limits | `DIGEST_BUDGET` in each `prss/destinations/send_*.py` | Characters per digest message. Lower one if a service starts refusing long digests |
 | Previous-release fixture | `tests/fixtures/previous_release` | A data folder from the release before the `prss/` restructure. Keep it. When a release changes the data format, add a new fixture next to it the same way rather than replacing it, so every upgrade path stays tested |
 
 ## 4. Run the checks locally
@@ -53,7 +55,7 @@ GitHub Actions runs the same checks, plus a Docker build and health check, on ev
 
 The code follows one rule: one feature per file, named for what it does, so a feature can be audited by reading one file.
 
-- A new destination service: an entry in `prss/destinations/destination_types.py`, a new `send_<service>.py`, and one line in `send_article.py`.
+- A new destination service: an entry in `prss/destinations/destination_types.py`, a new `send_<service>.py` with the usual sender plus `send_<service>_text`, `TEXT_ESCAPE`, `digest_line`, `DIGEST_BUDGET` and `send_<service>_digest`, and one line in `SERVICES` in `send_article.py`.
 - A new data format: a new step file in `prss/migrate` and one line in `DB_STEPS` (or a new call) in `run_migrations.py`. Bump `DB_SCHEMA_VERSION` in `prss/storage/db_schema.py` or `CONFIG_VERSION` in `prss/config/config_normalize.py`. Add a test in `tests/test_migrations.py` that starts from the old format.
 - A new step in a feed check: a new file in `prss/scheduler` and a call in `check_feed.py`, which is the only file that knows the order.
 - A new page: a `routes_<area>.py` in `prss/web` with a `register(app)` function, added to the list in `app.py`. Anything that reads or writes data goes in `prss/feeds`, `prss/users` or `prss/state`, never in the route.
@@ -77,4 +79,6 @@ Nothing needs pruning by hand. The scheduler trims the seen-article memory, the 
 | Feeds can not be saved, red banner about `config.json` | `config.json` is damaged. Restore a backup from the Backup page or the newest `config.json.*.bak` |
 | Permission denied errors after an update | `PUID`/`PGID` do not match the data folder's owner and the container could not change it. Fix the owner on the host, or set `PUID=0` |
 | A feed posts the same story again | Look at the story's links in the raw feed for a parameter that changes each time and add it to `TRACKING_PARAM` in `prss/articles/entry_identity.py`. Then open an issue with the feed address |
+| Someone lost their authenticator | The Owner (or a Super Admin, for Admins) uses Remove 2FA in Settings, People. For the Owner: `python3 -m prss.users.two_factor_reset_cli OWNERNAME` on the server |
+| A digest never arrives | Check the Digests page: "waiting" counts what is queued and Next shows when it goes. A failing destination keeps its articles queued until the next digest time and raises an alert |
 | Container restarts in a loop right after an upgrade, log ends in a `[migrate]` error | The data folder could not be upgraded. Read the error, fix the cause (usually permissions), or restore the backup and roll back. See `Docker/README.md` |

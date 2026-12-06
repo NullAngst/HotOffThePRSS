@@ -1,0 +1,14 @@
+{% extends "auth_base.html" %}
+{% block title %}Two-factor sign-in{% endblock %}
+{% block auth %}
+<h1>Enter your code</h1>
+<p class="lede">Open your authenticator app (Aegis, Google Authenticator or similar) and enter the 6-digit code for Hot Off The PRSS.</p>
+<form method="post" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label class="field"><span>Code</span>
+    <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" required autofocus maxlength="12" spellcheck="false" class="code-input"></label>
+  <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+</form>
+<p class="hint">Lost your phone? Enter one of your recovery codes instead, like <code>abcde-12345</code>. Each works once.</p>
+<p><a href="{{ url_for('login') }}">Start over</a></p>
+{% endblock %}

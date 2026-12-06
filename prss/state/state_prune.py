@@ -8,6 +8,8 @@ from prss.config.feed_lookup import feed_urls
 from prss.destinations.destination_key import destination_key
 from prss.state.delivery_log import trim_deliveries
 from prss.state.login_throttle import forget_old_failures
+from prss.state.alert_log import trim_alerts
+from prss.state.digest_queue import drop_orphans
 
 # Sent-article memory is pruned by "last time the article was in the feed",
 # not by when it was sent. Anything still in a feed is never pruned, which is
@@ -39,5 +41,7 @@ def prune_state(conn, cfg):
             if r["webhook"] not in live_hooks:
                 conn.execute("DELETE FROM sent WHERE webhook = ? AND last_seen < ?",
                              (r["webhook"], now - ORPHAN_GRACE_SECONDS))
+        drop_orphans(conn, pairs)
         trim_deliveries(conn)
+        trim_alerts(conn)
         forget_old_failures(conn, now)

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_destination_row.html" import hook_row with context %}
+{% block title %}Alerts{% endblock %}
+{% block content %}
+<div class="form-page">
+  <header class="form-head">
+    <h1>Alerts</h1>
+    <p class="lede">When a feed keeps failing, or its posts keep getting refused, for longer than its alert time, one alert is sent to the destinations below and listed here. A second notice follows once it works again.</p>
+  </header>
+
+  <section class="panel">
+    <h2>Current problems</h2>
+    {% if problems %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th scope="col">Feed</th><th scope="col">Problem</th><th scope="col">Since</th><th scope="col">Alert</th></tr></thead>
+        <tbody>
+        {% for p in problems %}
+        <tr>
+          <td><a href="{{ url_for('edit_feed', feed_id=p.id) }}">{{ p.name }}</a>{% if not p.active %} <span class="tag">paused</span>{% endif %}</td>
+          <td class="problem-text">{% if p.error %}{{ p.error }}{% endif %}{% if p.error and p.delivery %}<br>{% endif %}{% if p.delivery %}Posting: {{ p.delivery }}{% endif %}</td>
+          <td><time data-ts="{{ p.since }}" datetime="{{ p.since|iso }}">{{ p.since|ago }}</time></td>
+          <td>{% if p.raised %}<span class="alert-state is-raised">Raised <time data-ts="{{ p.raised }}" datetime="{{ p.raised|iso }}">{{ p.raised|ago }}</time></span>
+              {% elif not p.alert_enabled %}<span class="muted">Off for this feed</span>
+              {% else %}<span class="muted">Alert <time data-ts="{{ p.alert_at }}" data-future="1" datetime="{{ p.alert_at|iso }}">{{ p.alert_at|ago(true) }}</time> if it lasts</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="muted">Every feed is working.</p>
+    {% endif %}
+  </section>
+
+  <form method="post" action="{{ url_for('save_alerts') }}" class="panel js-dest-editor" data-test-url="{{ url_for('api_test_webhook') }}" data-dest-types='{{ dest_types|tojson }}'>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <h2>Where alerts go</h2>
+    {% if not settings.destinations %}
+    <div class="callout callout-warn"><p>No alert destination yet. Problems are still listed on this page, but nothing is sent anywhere until you add one.</p></div>
+    {% endif %}
+    <p class="hint">Any service works. A separate channel keeps alerts apart from the articles. Alerts have a fixed format; message templates do not apply.</p>
+    <div class="js-hooks">
+      {% for h in settings.destinations %}{{ hook_row(h, with_template=False) }}{% endfor %}
+    </div>
+    <template class="js-hook-template">{{ hook_row(None, with_template=False) }}</template>
+    <button type="button" class="btn btn-quiet js-add-hook">{{ 'Add another destination' if settings.destinations else 'Add a destination' }}</button>
+
+    <h3>New feeds</h3>
+    <div class="field-row">
+      <label class="field"><span>Alert after problems last</span>
+        <input type="number" name="default_after_value" value="{{ default_value }}" min="0.17" step="any" class="num"></label>
+      <label class="field"><span class="sr">Unit</span>
+        <select name="default_after_unit">
+          {% for u in ('minutes', 'hours', 'days') %}<option value="{{ u }}" {% if u == default_unit %}selected{% endif %}>{{ u }}</option>{% endfor %}
+        </select></label>
+    </div>
+    <p class="hint">The starting value for feeds added from now on. Each feed has its own setting on its edit page, where alerts can also be turned off. {% if muted %}{{ muted }} of {{ feed_count }} feed{{ '' if feed_count == 1 else 's' }} have alerts off.{% endif %}</p>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">Save alert settings</button></div>
+  </form>
+
+  <section class="panel">
+    <h2>History</h2>
+    {% if history %}
+    <ol class="log alert-log">
+      {% for a in history %}
+      <li class="log-item{{ ' is-bad' if a.kind == 'problem' }}">
+        <time data-ts="{{ a.ts }}" datetime="{{ a.ts|iso }}">{{ a.ts|ago }}</time>
+        <div class="log-body">
+          <span class="log-title">{{ 'Problem' if a.kind == 'problem' else 'Working again' }}: {{ a.feed_name }}</span>
+          <small>{{ a.message }}</small>
+          <small class="{{ 'muted' if a.ok else 'bad-text' }}">{{ a.status }}</small>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="muted">No alerts yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
