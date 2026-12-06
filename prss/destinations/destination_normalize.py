@@ -3,6 +3,7 @@
 from urllib.parse import urlparse
 
 from prss.destinations.destination_types import TYPES
+from prss.destinations.message_template import TEMPLATE_MAX
 
 
 def guess_type(url):
@@ -30,4 +31,8 @@ def normalize_destination(raw, fallback_label=""):
             d[k] = v
     if not any(d.get(k) for k in fields):
         return None
+    # Optional; a destination without one uses the built-in format.
+    template = str(raw.get("template") or "").replace("\r\n", "\n").strip()[:TEMPLATE_MAX]
+    if template:
+        d["template"] = template
     return d

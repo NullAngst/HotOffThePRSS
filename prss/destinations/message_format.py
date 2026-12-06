@@ -12,12 +12,22 @@ def iso_time(ts):
     return datetime.fromtimestamp(ts, tz=timezone.utc).isoformat() if ts else None
 
 
+def no_mentions(text):
+    """Mattermost turns @channel or @someone in an incoming webhook's text
+    into a ping. A zero-width space after each @ stops that."""
+    return text.replace("@", "@\u200b")
+
+
+def markdown_link_text(title):
+    return no_mentions(title.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]"))
+
+
 def markdown_message(a):
-    title = a["title"].replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
+    title = markdown_link_text(a["title"])
     parts = [f"**[{title}]({a['link']})**" if a.get("link") else f"**{title}**"]
     if a.get("summary"):
-        parts.append(a["summary"])
-    parts.append(f"_{a['feed_name']}_")
+        parts.append(no_mentions(a["summary"]))
+    parts.append(f"_{no_mentions(a['feed_name'])}_")
     return "\n".join(parts)
 
 

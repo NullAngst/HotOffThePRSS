@@ -1,12 +1,15 @@
-// Feed form: destination rows (fields per service, add, remove, Send test).
+// Destination rows (fields per service, add, remove, Send test), on the feed
+// form and the Alerts page: every element with class js-dest-editor.
 (function (P) {
   "use strict";
 
   P.initFeedFormDestinations = function () {
-    var form = document.getElementById("feed-form");
-    if (!form) return;
-    var hooks = document.getElementById("hooks");
-    var tpl = document.getElementById("hook-template");
+    document.querySelectorAll(".js-dest-editor").forEach(initEditor);
+  };
+
+  function initEditor(form) {
+    var hooks = form.querySelector(".js-hooks");
+    var tpl = form.querySelector(".js-hook-template");
     var types = {};
     try { types = JSON.parse(form.dataset.destTypes || "{}"); } catch (e) { types = {}; }
 
@@ -50,7 +53,7 @@
       var res = row.querySelector(".hook-result");
       if (res) { res.textContent = ""; res.className = "hook-result"; }
     });
-    document.getElementById("add-hook").addEventListener("click", function () {
+    form.querySelector(".js-add-hook").addEventListener("click", function () {
       var node = tpl.content.firstElementChild.cloneNode(true);
       hooks.appendChild(node);
       node.querySelector('select[name="dest_type"]').focus();
@@ -59,7 +62,8 @@
       var row = e.target.closest(".hook-row");
       if (!row) return;
       if (e.target.closest(".js-remove-hook")) {
-        if (hooks.querySelectorAll(".hook-row").length > 1) {
+        // The Alerts page may have no destination at all; a feed keeps one row.
+        if (hooks.querySelectorAll(".hook-row").length > 1 || !form.matches("#feed-form")) {
           row.remove();
         } else {
           row.querySelectorAll("input").forEach(function (i) { i.value = ""; });
@@ -71,5 +75,5 @@
       var testBtn = e.target.closest(".js-test-hook");
       if (testBtn) sendTest(row, testBtn);
     });
-  };
+  }
 })(window.PRSS = window.PRSS || {});

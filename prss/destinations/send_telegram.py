@@ -1,6 +1,7 @@
 # Telegram bots.
 
 import os
+import html
 
 from prss.destinations.http_send import send_request
 from prss.destinations.message_format import html_message_parts, plain_message
@@ -25,4 +26,32 @@ def _payload(d, a):
 
 def send_telegram(d, a, quick=False):
     return send_request("POST", f"{TELEGRAM_API}/bot{d['token']}/sendMessage", json=_payload(d, a),
+                        quick=quick, config_errors=CONFIG_ERRORS)
+
+
+TEXT_ESCAPE = None
+
+
+def send_telegram_text(d, text, a, quick=False):
+    """Plain text, so feed content can not inject markup."""
+    return send_request("POST", f"{TELEGRAM_API}/bot{d['token']}/sendMessage",
+                        json={"chat_id": d["target"], "text": text[:MESSAGE_LIMIT]},
+                        quick=quick, config_errors=CONFIG_ERRORS)
+
+
+DIGEST_BUDGET = 3800
+
+
+def digest_line(item):
+    title = html.escape(item["title"])
+    if item.get("link"):
+        return f'• <a href="{html.escape(item["link"], quote=True)}">{title}</a>'
+    return f"• {title}"
+
+
+def send_telegram_digest(d, dg, quick=False):
+    text = f"<b>{html.escape(dg['header'])}</b>\n" + "\n".join(dg["lines"])
+    return send_request("POST", f"{TELEGRAM_API}/bot{d['token']}/sendMessage",
+                        json={"chat_id": d["target"], "text": text[:MESSAGE_LIMIT], "parse_mode": "HTML",
+                              "link_preview_options": {"is_disabled": True}},
                         quick=quick, config_errors=CONFIG_ERRORS)

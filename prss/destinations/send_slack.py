@@ -36,3 +36,27 @@ def send_slack(d, a, quick=False):
     # Slack refuses the whole message when it can not load the thumbnail.
     # Send it without one rather than dropping the article.
     return send_request("POST", d["url"], json=_payload(a, False), quick=quick, config_errors=CONFIG_ERRORS)
+
+
+TEXT_ESCAPE = _escape
+
+
+def send_slack_text(d, text, a, quick=False):
+    return send_request("POST", d["url"], json={"text": text[:SECTION_LIMIT * 10]}, quick=quick,
+                        config_errors=CONFIG_ERRORS)
+
+
+DIGEST_BUDGET = 2900
+
+
+def digest_line(item):
+    title = _escape(item["title"]).replace("|", "\u2223")
+    return f"• <{_link_target(item['link'])}|{title}>" if item.get("link") else f"• {title}"
+
+
+def send_slack_digest(d, dg, quick=False):
+    blocks = [{"type": "section", "text": {"type": "mrkdwn", "text": f"*{_escape(dg['header'])}*"}},
+              {"type": "section", "text": {"type": "mrkdwn", "text": "\n".join(dg["lines"])[:SECTION_LIMIT]}},
+              {"type": "context", "elements": [{"type": "mrkdwn", "text": _escape(dg["feed_name"])[:CONTEXT_LIMIT]}]}]
+    return send_request("POST", d["url"], json={"text": dg["header"], "blocks": blocks}, quick=quick,
+                        config_errors=CONFIG_ERRORS)

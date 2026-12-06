@@ -13,6 +13,20 @@ def _epoch(value):
         return 0
 
 
+def _two_factor_fields(nu):
+    """An account with a secret keeps it exactly as stored, even one that
+    looks damaged: dropping it would turn 2FA off without anyone asking.
+    A damaged secret locks the account until a manager removes 2FA."""
+    secret = nu.get("totp_secret")
+    if secret in (None, "", False):
+        nu.pop("totp_secret", None)
+        nu.pop("recovery_codes", None)
+        return
+    nu["totp_secret"] = secret if isinstance(secret, str) else str(secret)
+    codes = nu.get("recovery_codes")
+    nu["recovery_codes"] = [c for c in codes if isinstance(c, str)] if isinstance(codes, list) else []
+
+
 def normalize_users(data):
     """Return (users, changed). Accepts the single-user object of the first
     versions, and fills in missing ids and roles (a missing id used to make
@@ -41,6 +55,7 @@ def normalize_users(data):
         if nu.get("role") not in ROLES:
             nu["role"] = "admin"
         nu["session_epoch"] = _epoch(nu.get("session_epoch"))
+        _two_factor_fields(nu)
         seen_ids.add(uid)
         seen_names.add(name)
         users.append(nu)

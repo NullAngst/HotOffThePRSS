@@ -36,9 +36,9 @@ class FeedScheduler:
         self.pool = ThreadPoolExecutor(max_workers=WORKERS, thread_name_prefix="feed")
         self.last_prune = 0.0
 
-    def _run_one(self, feed):
+    def _run_one(self, feed, alerts):
         try:
-            check_feed(feed)
+            check_feed(feed, alerts)
         except Exception as e:
             log(f"[{feed.get('name')}] unexpected error: {e!r}")
             try:
@@ -84,8 +84,10 @@ class FeedScheduler:
     def _due(self, feed, st, now):
         if now - self.started.get(feed["id"], 0) < MIN_RECHECK:
             return False
-        if st.get("force_requested"):
+        if st.get("force_requested") or st.get("digest_force"):
             return True
+        if st.get("digest_continue") and feed["active"]:
+            return True                    # a long digest still catching up
         if not feed["active"]:
             return False
         # The in-memory start time also counts, so a check whose result could
@@ -117,7 +119,7 @@ class FeedScheduler:
                     continue
                 self.inflight.add(feed["id"])
             self.started[feed["id"]] = now
-            self.pool.submit(self._run_one, feed)
+            self.pool.submit(self._run_one, feed, cfg["ALERTS"])
         if len(self.started) > 2 * len(cfg["FEEDS"]) + 50:
             live = {f["id"] for f in cfg["FEEDS"]}
             self.started = {k: v for k, v in self.started.items() if k in live}

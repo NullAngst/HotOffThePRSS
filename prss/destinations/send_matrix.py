@@ -1,5 +1,6 @@
 # Matrix rooms, posted as notices by a bot account.
 
+import html
 import uuid
 import threading
 from urllib.parse import quote
@@ -52,6 +53,41 @@ def send_matrix(d, a, quick=False):
     txn = a.get("uid") or uuid.uuid4().hex
     url = (f"{d['url'].rstrip('/')}/_matrix/client/v3/rooms/{quote(rid, safe='')}"
            f"/send/m.room.message/prss{txn}")
-    content = {"msgtype": "m.notice", "body": plain_message(a),
+    content = {"msgtype": "m.notice", "body": plain_message(a), "m.mentions": {},
                "format": "org.matrix.custom.html", "formatted_body": "<br>".join(html_message_parts(a))}
     return send_request("PUT", url, json=content, headers={"Authorization": f"Bearer {d['token']}"}, quick=quick)
+
+
+def _put(d, txn, content, quick):
+    rid, err = _room_id(d)
+    if err:
+        return Result(False, err)
+    url = (f"{d['url'].rstrip('/')}/_matrix/client/v3/rooms/{quote(rid, safe='')}"
+           f"/send/m.room.message/prss{txn}")
+    return send_request("PUT", url, json=content, headers={"Authorization": f"Bearer {d['token']}"}, quick=quick)
+
+
+TEXT_ESCAPE = None
+
+
+def send_matrix_text(d, text, a, quick=False):
+    # "m.mentions": {} opts out of clients highlighting names found in the text.
+    return _put(d, a.get("uid") or uuid.uuid4().hex, {"msgtype": "m.notice", "body": text, "m.mentions": {}}, quick)
+
+
+DIGEST_BUDGET = 30000
+
+
+def digest_line(item):
+    title = html.escape(item["title"])
+    if item.get("link"):
+        return f'<li><a href="{html.escape(item["link"], quote=True)}">{title}</a></li>'
+    return f"<li>{title}</li>"
+
+
+def send_matrix_digest(d, dg, quick=False):
+    plain = dg["header"] + "\n" + "\n".join(
+        f"- {i['title']}" + (f" {i['link']}" if i.get("link") else "") for i in dg["items"])
+    content = {"msgtype": "m.notice", "body": plain, "m.mentions": {}, "format": "org.matrix.custom.html",
+               "formatted_body": f"<b>{html.escape(dg['header'])}</b><ul>{''.join(dg['lines'])}</ul>"}
+    return _put(d, dg.get("uid") or uuid.uuid4().hex, content, quick)

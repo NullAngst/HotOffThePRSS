@@ -3,7 +3,20 @@
 
 # 1: initial SQLite layout.  2: per-source state (source_state).
 # 3: source_state.last_parsed (time of the last full download and parse).
-DB_SCHEMA_VERSION = 3
+# 4: alerts and digests (feed_state issue and digest columns, digest_queue,
+#    alerts), and used 2FA codes (totp_used).
+DB_SCHEMA_VERSION = 4
+
+# Columns schema 4 added to feed_state, with their types. The migration adds
+# them to older databases; SCHEMA below has them for new ones.
+FEED_STATE_V4_COLUMNS = {
+    "error_since": "REAL",           # first failed check of the current fetch problem
+    "delivery_error_since": "REAL",  # first failed post of the current delivery problem
+    "alert_sent_at": "REAL",         # alert raised for the current problem
+    "last_digest": "REAL",           # end of the last digest window
+    "digest_force": "INTEGER",       # Send digest now was pressed
+    "digest_continue": "INTEGER",    # a digest was too long for one round
+}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -39,7 +52,13 @@ CREATE TABLE IF NOT EXISTS feed_state (
     etag             TEXT,
     modified         TEXT,
     force_requested  REAL,
-    checking_since   REAL
+    checking_since   REAL,
+    error_since          REAL,
+    delivery_error_since REAL,
+    alert_sent_at        REAL,
+    last_digest          REAL,
+    digest_force         INTEGER,
+    digest_continue      INTEGER
 );
 CREATE TABLE IF NOT EXISTS source_state (
     feed_id       TEXT NOT NULL,
@@ -66,6 +85,30 @@ CREATE TABLE IF NOT EXISTS deliveries (
     link          TEXT,
     status        TEXT,
     ok            INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS digest_queue (
+    webhook    TEXT NOT NULL,
+    feed_id    TEXT NOT NULL,
+    article_id TEXT NOT NULL,
+    title      TEXT NOT NULL,
+    link       TEXT,
+    published  REAL,
+    queued_at  REAL NOT NULL,
+    PRIMARY KEY (webhook, feed_id, article_id)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS alerts (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts        REAL NOT NULL,
+    feed_id   TEXT,
+    feed_name TEXT,
+    kind      TEXT NOT NULL,
+    message   TEXT,
+    status    TEXT,
+    ok        INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS totp_used (
+    user_id TEXT PRIMARY KEY,
+    step    INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS login_failures (
     key   TEXT PRIMARY KEY,

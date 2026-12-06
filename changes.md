@@ -1,5 +1,23 @@
 # Changes
 
+2026.12.06 - New features / Security patches
+
+* Digests: a Digests page and an Add digest button. A digest collects a feed's new articles and sends a list of linked headlines every few hours or days, optionally at a set time of day in the browser's time zone. Long digests are split into numbered parts under each service's length limit and keep sending until caught up. Send digest now sends what is waiting.
+* Alerts: an Alerts page with current problems, history, and where alerts go. A feed whose checks fail, or whose posts are refused, for longer than its alert time raises one alert and later one recovery notice. On for every feed by default, 24 hours, changeable or switched off per feed. Without an alert destination they are only listed on the page. The navigation shows how many feeds have an open alert.
+* Keyword filters per feed: include and exclude rules, whole words or regular expressions. Left-out articles are remembered as seen.
+* Optional message templates per destination, with {title}, {link}, {summary}, {feed} and {published}. Discord templates can ping roles written in the template; nothing in a feed's content can ping.
+* OPML import and export. Imports skip feeds already present, take destinations chosen from the server's own config, and can import as daily digests.
+* Two-factor sign-in with any TOTP app (Aegis, Google Authenticator), optional per account, with ten one-time recovery codes. The Owner can remove it from anyone, a Super Admin from Admins, and a server command removes it from the Owner.
+* Security: a password alone never makes a session for a 2FA account; it only opens a 5-minute second step with 5 tries. Codes are single use, even inside their 30 seconds. Wrong codes are throttled per account and per address. Turning 2FA on or off signs out other sessions, and any session without the second step is refused for a 2FA account. A damaged 2FA secret keeps the account locked instead of turning 2FA off.
+* Security: OPML uploads are parsed with defusedxml, so entity expansion and external entities are refused.
+* Fix: Mattermost turned an @channel or @name in a feed's title or summary into a ping. Matrix messages now opt out of name highlighting too.
+* Fix: a form from an earlier version (or a script) that leaves out the new fields keeps the feed's settings instead of resetting them.
+* Upgrade: config.json goes to version 5 and prss_state.db to schema 4 on start, automatically. Every feed gets alerts on after 24 hours, nothing gets a template, filter or digest, and there is no alert destination, so everything behaves as before. A feed that was already failing counts from the upgrade, so no burst of alerts.
+* New packages: pyotp, qrcode, defusedxml, tzdata.
+* Tests: 60 to 92, including attempts to get around the second sign-in step.
+
+Reasons for changes: requested features. The upgrade was checked by running the previous release's entrypoint on a data folder, stopping it, and starting this one on the same folder: the data was upgraded with nothing reposted, and rolling back started cleanly.
+
 2026.12.05 - Backend overhaul / Security patches
 
 * Restructured the code into the `prss/` package, one feature per file. `prss_core.py` (917 lines), `scheduler.py` (738), `main_web.py` (1118) and `destinations.py` (552) became small files grouped by area: storage, migrate, config, users, state, feeds, fetch, articles, destinations, scheduler, web. The largest Python file is now about 150 lines.

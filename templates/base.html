@@ -14,7 +14,7 @@
                  'confirm_submit', 'auto_submit', 'dashboard_filter', 'dashboard_sort', 'dashboard_density',
                  'dashboard_expand', 'dashboard_live', 'dashboard_check_now', 'dashboard_reorder',
                  'dashboard_view_state', 'dashboard_auto_refresh', 'dashboard', 'bulk_edit',
-                 'feed_form_destinations', 'feed_form_sources', 'page_start') %}
+                 'feed_form_destinations', 'feed_form_sources', 'feed_form_delivery', 'page_start') %}
   <script src="{{ url_for('static', filename='js/' ~ js ~ '.js') }}?v={{ asset_version }}" defer></script>
   {%- endfor %}
 </head>
@@ -29,9 +29,12 @@
     {% if g.user %}
     <nav class="primary" aria-label="Main">
       {% set ep = request.endpoint %}
-      <a href="{{ url_for('view_feeds') }}" {% if ep == 'view_feeds' %}aria-current="page"{% endif %}>Feeds</a>
+      <a href="{{ url_for('view_feeds') }}" {% if ep in ('view_feeds', 'opml_page') %}aria-current="page"{% endif %}>Feeds</a>
+      <a href="{{ url_for('view_digests') }}" {% if ep == 'view_digests' %}aria-current="page"{% endif %}>Digests</a>
+      {%- set alerts_now = alert_count() %}
+      <a href="{{ url_for('alerts_page') }}" {% if ep == 'alerts_page' %}aria-current="page"{% endif %}>Alerts{% if alerts_now %} <span class="nav-badge" title="{{ alerts_now }} feed{{ '' if alerts_now == 1 else 's' }} with an open alert">{{ alerts_now }}</span>{% endif %}</a>
       <a href="{{ url_for('add_feed') }}" {% if ep == 'add_feed' %}aria-current="page"{% endif %}>Add feed</a>
-      <a href="{{ url_for('settings') }}" {% if ep in ('settings', 'add_user', 'reset_password_page') %}aria-current="page"{% endif %}>Settings</a>
+      <a href="{{ url_for('settings') }}" {% if ep in ('settings', 'add_user', 'reset_password_page', 'two_factor_page') %}aria-current="page"{% endif %}>Settings</a>
       {% if rank(g.user.role) >= 2 %}
       <a href="{{ url_for('backup_restore') }}" {% if ep == 'backup_restore' %}aria-current="page"{% endif %}>Backup</a>
       {% endif %}

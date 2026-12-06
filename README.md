@@ -14,6 +14,12 @@ Hot Off The PRSS is a self-hosted relay that watches RSS and Atom feeds and post
 - **Edit all.** Change the check interval, or pause and resume, for many feeds at once.
 - **No backlog floods.** When a feed is first paired with a destination, everything already in the feed is marked as seen. Only articles that show up after that are posted.
 - **No double posts.** See [How duplicates are prevented](#how-duplicates-are-prevented).
+- **Digests.** Collect a busy feed's new articles and send them as one list of headlines every few hours or once a day, at a time you pick. A long digest is split into as many messages as the service needs.
+- **Alerts.** When a feed keeps failing, or its posts keep getting refused, for longer than its alert time (24 hours unless you change it), one alert goes to the channel you choose and is listed on the Alerts page. A second notice follows once it works again.
+- **Keyword filters.** Only send articles matching some words, never send ones matching others, per feed. Regular expressions work too.
+- **Message templates.** Optional, per destination: `{title}`, `{link}`, `{summary}`, `{feed}`, `{published}`. On Discord a template can ping a role.
+- **OPML import and export**, the format every feed reader uses to move subscriptions.
+- **Two-factor sign-in** with any authenticator app (Aegis, Google Authenticator, 2FAS), with recovery codes. Optional, per account.
 - **Recent deliveries log** showing what was posted where, and what failed and why.
 - **Feed health.** Errors, timeouts, non-feed responses and permanent redirects are shown per feed, with a one-click switch to a moved feed's new address.
 - **Preview and test tools.** Preview a feed before saving it, and send a test message to any destination from the form.
@@ -142,7 +148,7 @@ On first start the new version:
 - Imports `sent_articles.yaml` and `feed_state.json` from very old versions and renames them to `*.migrated`.
 - Re-hashes each password with Werkzeug's current method the next time that person signs in.
 
-The December 2026 release moved the code into `prss/` without changing the data format, so upgrading to it and rolling back from it both need nothing beyond the usual steps.
+The December 2026 restructure moved the code into `prss/` without changing the data format. The release after it, with digests, alerts, filters, templates, OPML and two-factor sign-in, moves `config.json` to version 5 and `prss_state.db` to schema 4 on start. Every feed gets alerts on with a 24-hour alert time, there is no alert destination until you add one, and nothing gets templates, filters or digests. Everything behaves as before until you change it.
 
 Rolling back works: rename any `*.migrated` files back and restore the newest `.pre-v*.bak` files. An older version started without them seeds every destination again, so it does not flood channels either.
 
@@ -201,6 +207,63 @@ The trade-off: in the rare case of a lost answer, an article can be missed inste
 
 Each destination remembers what it has received on its own. If Discord rejects a post's embed (an odd image address, an overlong link), a plainer version is sent instead of dropping the article.
 
+## Digests
+
+Open Digests, then Add digest. A digest is a feed whose new articles are collected and sent together on a schedule, as a list of headlines that each link to the article, newest first.
+
+- Send every few hours or every few days. Optionally at a time of day: "every 1 day at 08:00" sends each morning at 8, and "every 6 hours at 08:00" sends at 02:00, 08:00, 14:00 and 20:00. The time is in the time zone of the browser that saved the digest, and it follows daylight saving changes.
+- A digest that does not fit one message is split into numbered parts: about 4000 characters for Discord, 3000 for Slack, 3800 for Telegram, more for the others. Very long digests send 25 parts at a time and carry on at the next check until they have caught up.
+- Send digest now on the Digests page sends what is waiting right away.
+- Keyword filters and alerts work the same as for any feed. Message templates do not apply to digests.
+- A feed can be switched between instant posting and a digest on its edit page. Anything still waiting is sent at the next check when switching back.
+
+## Alerts
+
+Every feed has alerts on, with an alert time of 24 hours. If checking the feed keeps failing, or the destinations keep refusing its posts, for longer than that, one alert is raised: it is listed on the Alerts page, the navigation shows a count, and it is sent to the alert destinations. Once the feed works again, a recovery notice follows. A problem gets one alert, not one per check.
+
+- Set where alerts go on the Alerts page. Any service works, ideally its own channel. Without a destination, alerts are only listed on the page; nothing fails.
+- Change the alert time, or turn alerts off, on each feed's edit page under Alerts. Turning them off suits a feed that goes down often and does not need watching. The Alerts page sets the starting value for new feeds.
+- Paused feeds are not checked, so they never raise alerts.
+
+## Keyword filters
+
+On a feed's edit page, under Keyword filters, put one rule per line.
+
+- **Only send articles matching**: when it has rules, an article must match at least one.
+- **Never send articles matching**: an article matching any of these is left out.
+
+A word or phrase matches whole words in the title and summary, ignoring case, so `linux` does not match "Linuxbrew". A rule between slashes is a regular expression: `/kernel \d+\.\d+/`. Left-out articles are marked as seen, so editing the rules later never posts them.
+
+## Message templates
+
+Each destination has an optional Message template. Empty means the usual format. With one, the rendered text is sent instead.
+
+| Placeholder | Becomes |
+|---|---|
+| `{title}` | The article title |
+| `{link}` | The article address |
+| `{summary}` | The first 350 characters of the summary |
+| `{feed}` | The feed's name |
+| `{published}` | Publish time, like `2026-12-05 22:30 UTC` |
+
+On Discord, mentions written in the template work: `<@&123456789> {title} {link}` pings that role. Mentions inside a feed's own content never ping anyone, on any service. Telegram templates are sent as plain text. The generic webhook keeps its usual JSON fields and adds the rendered text as `text`.
+
+## Importing and exporting feeds
+
+Feeds, Import or export. Export saves every feed as OPML. Import reads an OPML file from any feed reader: folders are flattened, feeds already here are skipped, and you pick which existing destinations, check interval and state the new feeds get, or import them as daily digests. Feeds with several sources come back as one feed. OPML never holds destinations, tokens or cookies.
+
+## Two-factor sign-in
+
+Settings, Two-factor sign-in, Set up. Scan the QR code with your authenticator app (or type the key), enter a code and your password, and save the ten recovery codes it shows. From then on, signing in asks for a code after your password.
+
+- Each code works once, even within its 30 seconds. Wrong codes are slowed down per account, so guessing from many addresses does not help.
+- Turning it on or off, or changing your password, signs out your other devices.
+- Lost your phone? Sign in with a recovery code. Each works once. Make new ones under Two-factor sign-in.
+- The Owner can remove anyone's two-factor sign-in from Settings, People. A Super Admin can for Admins. The person is signed out and can set it up again.
+- The Owner's own cannot be removed from the app, since nobody ranks above the Owner. If the Owner loses both the phone and the recovery codes, run this on the server: `docker exec -it hotofftheprss python3 -m prss.users.two_factor_reset_cli owner`, with the Owner's username at the end. Without Docker: `venv/bin/python -m prss.users.two_factor_reset_cli owner` from the project folder.
+
+User backups (`user.json`) hold the two-factor secrets. Treat them like the passwords they also hold.
+
 ## Feeds that need a login
 
 Some feeds only show everything to signed-in members. Open the feed's Access section and paste the site's cookies.
@@ -230,7 +293,7 @@ Notes:
 | Super Admin | Yes | Admins only | Feeds |
 | Admin | Yes | No | No |
 
-The Owner can not be deleted or demoted. Changing or resetting a password signs that account out everywhere else. Repeated failed sign-ins are slowed down, per address and username and per address alone.
+The Owner can not be deleted or demoted. Changing or resetting a password, or turning two-factor sign-in on or off, signs that account out everywhere else. Removing someone's two-factor sign-in follows the same rule as other changes to their account: the Owner can for anyone, a Super Admin for Admins. Repeated failed sign-ins are slowed down, per address and username and per address alone.
 
 If `user.json` becomes unreadable, sign-in and first-time setup are both blocked until it is fixed, so nobody can create a new Owner over a damaged file. If `config.json` becomes unreadable, feeds can not be changed until it is fixed or a backup is restored, and the scheduler stops checking without touching any memory.
 
