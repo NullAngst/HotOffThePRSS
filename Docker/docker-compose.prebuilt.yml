@@ -1,0 +1,29 @@
+# Hot Off The PRSS, using an image you built on the Docker host yourself.
+#
+# For a Portainer "Web editor" stack, or any setup where the stack can not
+# reach the repository. Build the image first (Docker/README.md, "Portainer
+# with an image built on the host"), then deploy this file. Nothing is pulled
+# from a registry: pull_policy: never makes the deploy fail loudly if the
+# image has not been built yet, instead of fetching someone else's.
+#
+# Same environment variables as docker-compose.yml: PRSS_DATA_PATH,
+# PRSS_PORT, PUID, PGID.
+
+services:
+  hotofftheprss:
+    image: hotofftheprss:latest
+    pull_policy: never
+    container_name: hotofftheprss
+    init: true
+    stop_grace_period: 30s
+    ports:
+      - ${PRSS_PORT:-5000}:5000
+    restart: unless-stopped
+    environment:
+      - PRSS_DATA_DIR=/data
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - PRSS_SECURE_COOKIES=${PRSS_SECURE_COOKIES:-0}
+      - PRSS_TRUST_PROXY=${PRSS_TRUST_PROXY:-0}
+    volumes:
+      - ${PRSS_DATA_PATH:-/data/compose/hotofftheprss}:/data

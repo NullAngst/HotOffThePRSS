@@ -9,7 +9,14 @@
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v={{ asset_version }}">
   <script src="{{ url_for('static', filename='theme.js') }}?v={{ asset_version }}"></script>
-  <script src="{{ url_for('static', filename='app.js') }}?v={{ asset_version }}" defer></script>
+  {#- Deferred scripts run in this order. page_start.js goes last and starts everything. #}
+  {%- for js in ('local_store', 'dom_element', 'fetch_post', 'relative_time', 'theme_toggle', 'notice_close',
+                 'confirm_submit', 'auto_submit', 'dashboard_filter', 'dashboard_sort', 'dashboard_density',
+                 'dashboard_expand', 'dashboard_live', 'dashboard_check_now', 'dashboard_reorder',
+                 'dashboard_view_state', 'dashboard_auto_refresh', 'dashboard', 'bulk_edit',
+                 'feed_form_destinations', 'feed_form_sources', 'page_start') %}
+  <script src="{{ url_for('static', filename='js/' ~ js ~ '.js') }}?v={{ asset_version }}" defer></script>
+  {%- endfor %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
 <a class="skip" href="#main">Skip to content</a>

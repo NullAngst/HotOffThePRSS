@@ -1,5 +1,31 @@
 # Changes
 
+2026.12.05 - Backend overhaul / Security patches
+
+* Restructured the code into the `prss/` package, one feature per file. `prss_core.py` (917 lines), `scheduler.py` (738), `main_web.py` (1118) and `destinations.py` (552) became small files grouped by area: storage, migrate, config, users, state, feeds, fetch, articles, destinations, scheduler, web. The largest Python file is now about 150 lines.
+* Data migrations: `run_migrations.py` owns the order and each upgrade step is its own file. They still run on every start, before anything else, and do nothing once the data is current.
+* A feed check: `check_feed.py` owns the order and each step (start, download, record, plan seeding, deliver, finish) is its own file.
+* One file per destination service (`send_discord.py`, `send_slack.py`, ...).
+* Web routes are split into one file per page group, and no longer touch files or the database themselves. Deleting a feed, re-seeding after a cookie change, switching to a redirect, sign-in throttling and account changes moved into `prss/feeds`, `prss/users` and `prss/state`, where they are tested without a browser.
+* `static/app.js` (766 lines) split into one file per feature under `static/js`, started in order by `page_start.js`.
+* `main_web.py` and `scheduler.py` stay at the same paths as short entry files, so Docker, Portainer and systemd setups keep working unchanged. Without `PRSS_DATA_DIR` the data folder is still the project folder.
+* The data format did not change. Upgrading is stop, pull, start, and rolling back to the previous release works on the same data folder.
+* New `Docker/README.md`: Portainer built from the repository, Portainer Web editor with an image built on the host, plain Compose, and upgrading from any earlier version.
+* New `Docker/docker-compose.prebuilt.yml` for an image built on the host. Both compose files take `PRSS_DATA_PATH`, `PRSS_PORT`, `PUID` and `PGID` from the environment, with defaults equal to the old hardcoded values, so Portainer's Environment variables work and existing stacks deploy unchanged.
+* Fix: a config.json or user.json containing `Infinity` (which JSON parsing accepts) as an interval or session counter crashed the web UI and the scheduler on every load, including through a restored backup. It now falls back to the default.
+* Fix: an empty or cut-short `secret.key` stopped the web UI from ever starting. It is now replaced with a new key (everyone signs in again).
+* Fix: when a service kept answering "rate limited", the last retry still waited up to 30 seconds before giving up, holding up every other post to that destination.
+* Fix: Slack refusing a post over its thumbnail dropped the article. It is now resent without the thumbnail, the way Discord posts already fell back.
+* Fix: moving a feed row with the arrow keys while a filter or search was active moved it past hidden rows. It now skips them, like dragging does.
+* Fix: an oversized request from the page's own scripts got an HTML redirect instead of a JSON error.
+* Fix: switching a feed to its redirect target while the feed was being deleted could still change the deleted feed's state.
+* Security: wrong "current password" attempts on the change-password form are now throttled like failed sign-ins, so a stolen session can not guess the password at full speed.
+* Security: the Owner account can not be deleted or demoted through the account functions even if a route check were bypassed.
+* Data files are in `.gitignore` for installs that run from the project folder.
+* Tests: 38 to 60. New upgrade tests start from a data folder written by the previous release, from pre-SQLite files, from schema 1 and 2 databases, and from the single-user `user.json`. CI also runs pyflakes and checks every script's syntax.
+
+Reasons for changes: the four big files had grown past the point where one feature could be read on its own. Splitting them made the duplicate-post and migration logic auditable file by file, and the review along the way found the bugs above. The upgrade was checked by running the previous release's entrypoint on a data folder, stopping it, and starting this one on the same folder: nothing was reposted, the next new article was posted, and existing accounts signed in.
+
 2026.11.26 - Backend overhaul / Security patches
 
 * Articles whose guid or link changes on every download (fresh `utm_` tracking parameters, random guids) are no longer posted again on each check. Every article is also remembered by title plus date, and entries without a guid by title plus cleaned-up link.

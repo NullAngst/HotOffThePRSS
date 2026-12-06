@@ -1,3 +1,20 @@
+# Hot Off The PRSS, built from this repository on your own server.
+#
+# Works as a Portainer "Repository" stack (compose path Docker/docker-compose.yml)
+# and with `docker compose up -d --build` from this folder. Steps for both,
+# and for upgrading from an earlier version, are in Docker/README.md.
+#
+# Settings come from environment variables, with defaults that match every
+# earlier version of this file. Set them in Portainer's Environment
+# variables section, or in a .env file next to this one:
+#
+#   PRSS_DATA_PATH   host folder for the data   (/data/compose/hotofftheprss)
+#   PRSS_PORT        host port                  (5000)
+#   PUID, PGID       user and group to run as   (1000, 1000)
+#
+# Upgrading keeps everything as long as the data folder stays the same. It is
+# upgraded on start by itself.
+
 services:
   hotofftheprss:
     build:
@@ -14,19 +31,20 @@ services:
     # Time for in-flight posts to finish before the container is killed.
     stop_grace_period: 30s
     ports:
-      - 5000:5000
+      - ${PRSS_PORT:-5000}:5000
     restart: unless-stopped
     environment:
       - PRSS_DATA_DIR=/data
       # The app runs as this user and group. The data folder is handed to
       # them on start. Match your host user (id -u, id -g) to edit the files
       # without sudo. Set PUID=0 to keep running as root.
-      - PUID=1000
-      - PGID=1000
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
       # Set to 1 when serving over HTTPS so the session cookie is marked Secure.
-      - PRSS_SECURE_COOKIES=0
+      - PRSS_SECURE_COOKIES=${PRSS_SECURE_COOKIES:-0}
       # Set to 1 only when running behind your own reverse proxy.
-      - PRSS_TRUST_PROXY=0
+      - PRSS_TRUST_PROXY=${PRSS_TRUST_PROXY:-0}
     volumes:
       # Holds config.json, user.json, secret.key and prss_state.db.
-      - /data/compose/hotofftheprss:/data
+      # Keep this path when upgrading: it is where your feeds and accounts live.
+      - ${PRSS_DATA_PATH:-/data/compose/hotofftheprss}:/data

@@ -15,13 +15,16 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-import prss_core as core  # noqa: E402
+from prss.storage import data_paths  # noqa: E402
+from prss.migrate.run_migrations import initialize  # noqa: E402
+from prss.config.config_store import save_config, load_config  # noqa: E402
+from prss.config.feed_lookup import find_feed  # noqa: E402
 
 
 @pytest.fixture
 def data_dir(tmp_path):
-    core.set_data_dir(str(tmp_path))
-    core.initialize()
+    data_paths.set_data_dir(str(tmp_path))
+    initialize()
     yield tmp_path
 
 
@@ -136,5 +139,5 @@ def make_feed(site, urls, hook_path="/hook", **extra):
             "update_interval": 300, "active": True,
             "webhooks": [{"type": "webhook", "label": "hook", "url": site.url(hook_path)}]}
     feed.update(extra)
-    core.save_config({"FEEDS": [feed]})
-    return core.find_feed(core.load_config(), "feed-1")
+    save_config({"FEEDS": [feed]})
+    return find_feed(load_config(), "feed-1")

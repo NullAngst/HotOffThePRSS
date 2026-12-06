@@ -24,10 +24,19 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install --upgrade -r Docker/requirements.txt pytest
+          python -m pip install --upgrade -r Docker/requirements.txt pytest pyflakes
 
       - name: Compile
-        run: python -m compileall -q main_web.py scheduler.py prss_core.py destinations.py
+        run: python -m compileall -q main_web.py scheduler.py prss
+
+      - name: Unused imports and undefined names
+        run: python -m pyflakes main_web.py scheduler.py prss tests
+
+      - name: JavaScript syntax
+        run: |
+          for f in static/js/*.js; do
+            node --check "$f"
+          done
 
       - name: Tests
         run: python -m pytest -q tests

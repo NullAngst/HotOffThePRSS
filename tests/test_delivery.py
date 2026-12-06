@@ -8,9 +8,17 @@ import threading
 
 import pytest
 
-import prss_core as core
-import scheduler as sched
-import destinations as dest
+from prss.storage.db_connect import db
+from prss.storage.scheduler_lock import scheduler_lock
+from prss.config.config_store import save_config, load_config
+from prss.state import delivery_log
+from prss.state.state_prune import prune_state
+from prss.destinations import http_send
+from prss.fetch.feed_download import fetch_feed
+from prss.fetch.user_agent import default_user_agent, CHROME_BASE_TIME
+from prss.scheduler import deliver_to_destination
+from prss.scheduler.check_feed import check_feed
+from prss.scheduler.source_fetch import FULL_FETCH_EVERY
 from conftest import make_feed
 
 NOW = time.time()
@@ -18,7 +26,7 @@ NOW = time.time()
 
 def check(feed, n=1):
     for _ in range(n):
-        sched.check_feed(feed)
+        check_feed(feed)
 
 
 def test_new_feed_posts_only_new_articles(data_dir, site):
@@ -67,7 +75,7 @@ def test_reused_title_and_link_still_post(data_dir, site):
 
 
 def test_slow_destination_is_not_posted_twice(data_dir, site, monkeypatch):
-    monkeypatch.setattr(dest, "HTTP_TIMEOUT", 0.5)
+    monkeypatch.setattr(http_send, "HTTP_TIMEOUT", 0.5)
     items = [{"title": "Old", "guid": "1"}]
     site.feed("/f", lambda: items)
     site.receiver(delay=1.0)
@@ -77,7 +85,7 @@ def test_slow_destination_is_not_posted_twice(data_dir, site, monkeypatch):
     check(feed, 3)
     time.sleep(1.2)
     assert site.titles() == ["New"]
-    with core.db() as conn:
+    with db() as conn:
         status = conn.execute("SELECT status FROM deliveries ORDER BY id DESC LIMIT 1").fetchone()[0]
     assert "not retried" in status
 
@@ -108,7 +116,7 @@ def test_failed_database_write_after_post_does_not_repeat(data_dir, site, monkey
     feed = make_feed(site, ["/f"])
     check(feed)
     items.append({"title": "New", "guid": "2"})
-    real = core.log_delivery
+    real = delivery_log.log_delivery
     calls = {"n": 0}
 
     def flaky(*a, **k):
@@ -116,7 +124,7 @@ def test_failed_database_write_after_post_does_not_repeat(data_dir, site, monkey
         if calls["n"] == 1:
             raise sqlite3.OperationalError("database is locked")
         return real(*a, **k)
-    monkeypatch.setattr(core, "log_delivery", flaky)
+    monkeypatch.setattr(deliver_to_destination, "log_delivery", flaky)
     with pytest.raises(sqlite3.OperationalError):
         check(feed)
     check(feed, 2)
@@ -131,8 +139,8 @@ def test_shared_destination_gets_article_once(data_dir, site):
     hook = {"type": "webhook", "label": "hook", "url": site.url("/hook")}
     feeds = [{"id": f"f{i}", "name": f"F{i}", "url": site.url(p), "update_interval": 300,
               "active": True, "webhooks": [hook]} for i, p in enumerate(("/a", "/b"))]
-    core.save_config({"FEEDS": feeds})
-    feeds = core.load_config()["FEEDS"]
+    save_config({"FEEDS": feeds})
+    feeds = load_config()["FEEDS"]
     for f in feeds:
         check(f)
     items.append({"title": "New", "guid": "2"})
@@ -170,7 +178,7 @@ def test_new_destination_waits_for_every_source(data_dir, site):
     site.receiver()
     feed = make_feed(site, ["/a", "/b"])
     check(feed)
-    with core.db() as conn:
+    with db() as conn:
         assert conn.execute("SELECT COUNT(*) FROM seeded").fetchone()[0] == 0
     up["b"] = True
     check(feed, 2)
@@ -184,10 +192,10 @@ def test_stale_source_is_reseeded_not_reposted(data_dir, site):
     feed = make_feed(site, ["/f"])
     check(feed)
     # Paused for 40 days: memory pruned, source not read since.
-    with core.db() as conn:
+    with db() as conn:
         conn.execute("UPDATE source_state SET last_parsed = ?", (NOW - 40 * 86400,))
         conn.execute("UPDATE sent SET last_seen = ?", (NOW - 40 * 86400,))
-        core.prune_state(conn, core.load_config())
+        prune_state(conn, load_config())
         assert conn.execute("SELECT COUNT(*) FROM sent").fetchone()[0] == 0
     check(feed, 2)
     assert site.titles() == []
@@ -207,15 +215,15 @@ def test_full_download_replaces_conditional_get_regularly(data_dir, site):
     feed = make_feed(site, ["/f"])
     check(feed, 2)
     assert seen == [None, '"v1"']
-    with core.db() as conn:
-        conn.execute("UPDATE source_state SET last_parsed = ?", (NOW - sched.FULL_FETCH_EVERY - 60,))
+    with db() as conn:
+        conn.execute("UPDATE source_state SET last_parsed = ?", (NOW - FULL_FETCH_EVERY - 60,))
     check(feed)
     assert seen[-1] is None
 
 
 def test_too_many_new_articles_are_capped(data_dir, site, monkeypatch):
-    monkeypatch.setattr(sched, "MAX_POSTS_PER_CHECK", 3)
-    monkeypatch.setattr(sched, "POST_DELAY", 0)
+    monkeypatch.setattr(deliver_to_destination, "MAX_POSTS_PER_CHECK", 3)
+    monkeypatch.setattr(deliver_to_destination, "POST_DELAY", 0)
     items = []
     site.feed("/f", lambda: items)
     site.receiver()
@@ -242,7 +250,7 @@ def test_drip_feed_is_cut_off(data_dir, site):
         return 200, {}, None
     site.routes["/drip"] = drip
     start = time.monotonic()
-    res = sched.fetch_feed(site.url("/drip"), timeout=2)
+    res = fetch_feed(site.url("/drip"), timeout=2)
     assert time.monotonic() - start < 5
     assert "Timed out" in res["error"]
 
@@ -252,22 +260,22 @@ def test_only_permanent_redirects_are_flagged(data_dir, site, code, flagged):
     from conftest import rss
     site.routes["/old"] = lambda h: (code, {"Location": "/new"}, b"")
     site.routes["/new"] = lambda h: (200, {}, rss([{"title": "A", "guid": "a"}]))
-    res = sched.fetch_feed(site.url("/old"))
+    res = fetch_feed(site.url("/old"))
     assert res["error"] is None
     assert (res["redirected_to"] == site.url("/new")) is flagged
 
 
 def test_default_user_agent_tracks_the_date():
-    old = sched.default_user_agent(sched._CHROME_BASE)
-    later = sched.default_user_agent(sched._CHROME_BASE + 365 * 86400)
+    old = default_user_agent(CHROME_BASE_TIME)
+    later = default_user_agent(CHROME_BASE_TIME + 365 * 86400)
     assert "Chrome/132." in old and "Chrome/145." in later
 
 
 def test_only_one_scheduler_per_data_dir(data_dir):
-    first = core.scheduler_lock()
+    first = scheduler_lock()
     assert first is not None
-    assert core.scheduler_lock() is None
+    assert scheduler_lock() is None
     first.close()
-    again = core.scheduler_lock()
+    again = scheduler_lock()
     assert again is not None
     again.close()

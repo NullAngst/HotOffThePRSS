@@ -1,0 +1,65 @@
+# Builds the Flask app. Serve with: gunicorn main_web:app (main_web.py in the
+# project folder imports `app` from here).
+#
+# This file owns the wiring: settings, request hooks in the order they must
+# run, and the routes. Each route group lives in its own routes_*.py file.
+
+import os
+from datetime import timedelta
+
+from flask import Flask
+
+from prss.storage import data_paths
+from prss.storage.secret_key import get_secret_key
+from prss.migrate.run_migrations import initialize
+from prss.users.role_rules import rank, can_manage, ROLE_NAMES
+from prss.web import (request_user, csrf_check, security_headers, time_format, error_handlers,
+                      routes_auth, routes_health, routes_dashboard, routes_feeds, routes_bulk_edit,
+                      routes_feed_tools, routes_settings, routes_users, routes_backup)
+from prss.web.asset_version import asset_version
+
+SESSION_DAYS = 30
+STATIC_CACHE_SECONDS = 3600
+
+
+def create_app():
+    initialize()
+    app = Flask("prss", template_folder=data_paths.TEMPLATE_DIR, static_folder=data_paths.STATIC_DIR)
+    app.secret_key = get_secret_key()
+    app.config.update(
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=os.environ.get("PRSS_SECURE_COOKIES") == "1",
+        PERMANENT_SESSION_LIFETIME=timedelta(days=SESSION_DAYS),
+        MAX_CONTENT_LENGTH=error_handlers.MAX_UPLOAD_MB * 1024 * 1024,
+        SEND_FILE_MAX_AGE_DEFAULT=STATIC_CACHE_SECONDS,
+    )
+    if os.environ.get("PRSS_TRUST_PROXY") == "1":
+        # Only behind a reverse proxy you control; otherwise clients can spoof
+        # X-Forwarded-For and dodge the sign-in throttle.
+        from werkzeug.middleware.proxy_fix import ProxyFix
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
+    # Request hooks run in this order: who is asking, the CSRF check, then
+    # sign-in required.
+    request_user.register(app)
+    csrf_check.register(app)
+    request_user.register_login_check(app)
+    security_headers.register(app)
+    time_format.register(app)
+    error_handlers.register(app)
+
+    version = asset_version(data_paths.STATIC_DIR)
+
+    @app.context_processor
+    def page_globals():
+        return {"csrf_token": csrf_check.csrf_token(), "rank": rank, "can_manage": can_manage,
+                "role_names": ROLE_NAMES, "asset_version": version}
+
+    for routes in (routes_auth, routes_health, routes_dashboard, routes_feeds, routes_bulk_edit,
+                   routes_feed_tools, routes_settings, routes_users, routes_backup):
+        routes.register(app)
+    return app
+
+
+app = create_app()

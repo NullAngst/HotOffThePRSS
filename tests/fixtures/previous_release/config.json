@@ -1,0 +1,41 @@
+{
+    "FEEDS": [
+        {
+            "id": "feed-old",
+            "name": "Old feed",
+            "url": "http://127.0.0.1:42009/a",
+            "extra_urls": [
+                "http://127.0.0.1:42009/b"
+            ],
+            "update_interval": 300,
+            "active": true,
+            "webhooks": [
+                {
+                    "type": "webhook",
+                    "label": "generic",
+                    "url": "http://127.0.0.1:42009/hook"
+                },
+                {
+                    "type": "discord",
+                    "label": "disc",
+                    "url": "http://127.0.0.1:42009/discord"
+                }
+            ]
+        },
+        {
+            "id": "feed-paused",
+            "name": "Paused",
+            "url": "http://127.0.0.1:42009/a",
+            "update_interval": 600,
+            "active": false,
+            "webhooks": [
+                {
+                    "type": "webhook",
+                    "label": "generic",
+                    "url": "http://127.0.0.1:42009/hook"
+                }
+            ]
+        }
+    ],
+    "version": 4
+}
