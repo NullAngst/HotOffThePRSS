@@ -19,10 +19,12 @@
           (current === "attention" && attn) ||
           (current === "ok" && active && !attn);
         var okSearch = !q || f.dataset.name.indexOf(q) !== -1 || f.dataset.url.indexOf(q) !== -1;
-        f.hidden = !(okFilter && okSearch);
-        if (!f.hidden) shown++;
+        var hide = !(okFilter && okSearch);
+        if (f.hidden !== hide) f.hidden = hide;
+        if (!hide) shown++;
       });
-      if (emptyFilter) emptyFilter.hidden = shown !== 0 || ctx.feeds().length === 0;
+      var hideEmpty = shown !== 0 || ctx.feeds().length === 0;
+      if (emptyFilter && emptyFilter.hidden !== hideEmpty) emptyFilter.hidden = hideEmpty;
     }
 
     document.querySelectorAll(".chip[data-filter]").forEach(function (chip) {

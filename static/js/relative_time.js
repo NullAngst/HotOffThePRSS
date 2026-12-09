@@ -16,12 +16,34 @@
     return future ? "in under a minute" : "just now";
   };
 
+  // One formatter for every tooltip; toLocaleString() sets up a new one on
+  // each call. Same fields as toLocaleString() shows by default.
+  var full = null;
+  function fullDate(ts) {
+    try {
+      full = full || new Intl.DateTimeFormat(undefined, {
+        year: "numeric", month: "numeric", day: "numeric",
+        hour: "numeric", minute: "numeric", second: "numeric"
+      });
+      return full.format(new Date(ts * 1000));
+    } catch (e) {
+      return new Date(ts * 1000).toLocaleString();
+    }
+  }
+
+  // Touches only what changed: the tooltip when the time itself changes,
+  // the text when "5m ago" becomes "6m ago".
   P.refreshTimes = function (scope) {
     (scope || document).querySelectorAll("time[data-ts]").forEach(function (t) {
-      var ts = parseFloat(t.getAttribute("data-ts"));
+      var raw = t.getAttribute("data-ts");
+      var ts = parseFloat(raw);
       if (!ts) return;
-      t.textContent = P.ago(ts, t.hasAttribute("data-future"));
-      t.title = new Date(ts * 1000).toLocaleString();
+      var text = P.ago(ts, t.hasAttribute("data-future"));
+      if (t.textContent !== text) t.textContent = text;
+      if (t.getAttribute("data-titled") !== raw) {
+        t.title = fullDate(ts);
+        t.setAttribute("data-titled", raw);
+      }
     });
   };
 

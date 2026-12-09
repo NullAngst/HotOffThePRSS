@@ -13,8 +13,10 @@ def log_delivery(conn, feed, label, title, link, status, ok):
     )
 
 
-def recent_deliveries(conn, limit=40):
-    return [dict(r) for r in conn.execute("SELECT * FROM deliveries ORDER BY id DESC LIMIT ?", (limit,))]
+def recent_deliveries(conn, limit=40, after=0):
+    """Newest first. `after` leaves out rows the page already shows."""
+    return [dict(r) for r in conn.execute(
+        "SELECT * FROM deliveries WHERE id > ? ORDER BY id DESC LIMIT ?", (after, limit))]
 
 
 def trim_deliveries(conn):

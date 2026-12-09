@@ -12,14 +12,14 @@ from prss.state.digest_queue import waiting_counts
 LOG_ROWS = 40
 
 
-def dashboard_snapshot(with_sources=True):
+def dashboard_snapshot(with_sources=True, deliveries_after=0):
     now = time.time()
     with db() as conn:
         return {
             "now": now,
             "feeds": feed_states(conn),
             "sources": source_states(conn) if with_sources else {},
-            "deliveries": recent_deliveries(conn, LOG_ROWS),
+            "deliveries": recent_deliveries(conn, LOG_ROWS, deliveries_after),
             "scheduler": scheduler_status(last_heartbeat(conn), now),
             "waiting": waiting_counts(conn),
         }

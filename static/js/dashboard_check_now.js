@@ -13,6 +13,7 @@
       btn.disabled = true;
       var feed = form.closest(".feed");
       live.setStatus(feed, "queued", "Queued");
+      live.watch(feed && feed.dataset.id);
       P.post(form.action).then(function (res) {
         btn.classList.remove("is-busy");
         btn.disabled = false;

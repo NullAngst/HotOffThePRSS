@@ -1,5 +1,17 @@
 # Changes
 
+2026.12.09 - Performance
+
+* Pages, CSS, JS and status updates are gzip-compressed by the app (standard library only, no new packages). The Feeds page with 200 feeds went from 1,030 KB to 37 KB per load.
+* CSS, JS and the favicon no longer carry the session cookie or "Vary: Cookie". Cloudflare, nginx and other caching proxies refused to cache them because of the cookie. Pages and status updates still renew it, so an open dashboard stays signed in.
+* CSS and JS linked with the current ?v= hash are cached for a year and marked immutable, so Firefox stops re-checking every file on each auto-refresh. An update changes the hash, so new files still load at once.
+* Live updates poll every 10 seconds unless a feed you clicked Check now on is still queued or checking. Before, any feed the scheduler was checking switched every open dashboard to 2.5-second polling, which with many feeds was nearly all the time.
+* /api/status takes board=feeds or board=digests and after=<delivery id>, so each poll carries only that page's rows and only new deliveries. Without them it answers as before. 200 feeds: 724 KB to 21 KB of polling per 30 seconds.
+* The dashboard only touches a row when its values changed, only re-sorts when the order changed, and no longer writes the sort choice to localStorage on every poll. Timestamp tooltips use one shared date formatter. Browser main-thread time during live updates roughly halved or better in testing (515 to 193 ms per 30 seconds in manual order, 831 to 386 ms sorted by status).
+* Tests: 92 to 97.
+
+Reasons for changes: the interface was slow. Measured with 200 feeds in headless Chrome against gunicorn run the way the container runs it, with a stand-in scheduler keeping a few feeds checking. Server time per page was not the problem (about 40 ms for the Feeds page); the size of what was sent, how often, and how much of the page was rewritten each time were. The data format did not change: upgrading is stop, pull, start, and rolling back works on the same data folder.
+
 2026.12.06 - New features / Security patches
 
 * Digests: a Digests page and an Add digest button. A digest collects a feed's new articles and sends a list of linked headlines every few hours or days, optionally at a set time of day in the browser's time zone. Long digests are split into numbered parts under each service's length limit and keep sending until caught up. Send digest now sends what is waiting.
