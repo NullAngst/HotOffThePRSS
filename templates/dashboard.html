@@ -3,7 +3,7 @@
 {% block title %}{{ 'Digests' if digests else 'Feeds' }}{% endblock %}
 {% block page_class %}page-wide{% endblock %}
 {% block content %}
-<div class="board" id="board" data-status-url="{{ url_for('api_status') }}" data-reorder-url="{{ url_for('api_reorder') }}">
+<div class="board" id="board" data-status-url="{{ url_for('api_status', board='digests' if digests else 'feeds') }}" data-reorder-url="{{ url_for('api_reorder') }}">
   <section class="feeds-panel" aria-labelledby="feeds-title">
     <div class="board-head">
       <div class="board-title">

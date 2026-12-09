@@ -11,9 +11,10 @@
     function apply() {
       if (!ctx.list || !sel) return;
       var mode = sel.value;
-      P.store.set("prss.sort", mode);
-      ctx.board.dataset.sorted = mode === "manual" ? "false" : "true";
-      var rows = ctx.feeds();
+      var sorted = mode === "manual" ? "false" : "true";
+      if (ctx.board.dataset.sorted !== sorted) ctx.board.dataset.sorted = sorted;
+      var current = ctx.feeds();
+      var rows = current.slice();
       rows.sort(function (a, b) {
         if (mode === "name") return a.dataset.name.localeCompare(b.dataset.name);
         if (mode === "post") return (parseFloat(b.dataset.post) || 0) - (parseFloat(a.dataset.post) || 0);
@@ -24,13 +25,20 @@
         }
         return a.dataset.order - b.dataset.order;
       });
+      // Moving rows makes the browser lay out the whole list again, so rows
+      // are only moved when the order really changed. Live updates call
+      // this every few seconds.
+      if (rows.every(function (r, i) { return r === current[i]; })) return;
       rows.forEach(function (r) { ctx.list.appendChild(r); });
     }
 
     if (sel) {
       var saved = P.store.get("prss.sort");
       if (saved && sel.querySelector('option[value="' + saved + '"]')) sel.value = saved;
-      sel.addEventListener("change", apply);
+      sel.addEventListener("change", function () {
+        P.store.set("prss.sort", sel.value);
+        apply();
+      });
     }
     return {
       apply: apply,

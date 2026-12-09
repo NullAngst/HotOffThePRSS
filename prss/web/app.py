@@ -17,7 +17,7 @@ from prss.state.alerts_overview import current_alert_count
 from prss.web import (request_user, csrf_check, security_headers, time_format, error_handlers,
                       routes_auth, routes_health, routes_dashboard, routes_feeds, routes_bulk_edit,
                       routes_feed_tools, routes_settings, routes_users, routes_backup, routes_alerts,
-                      routes_opml, routes_two_factor)
+                      routes_opml, routes_two_factor, session_cookie, static_cache, response_compress)
 from prss.web.asset_version import asset_version
 
 SESSION_DAYS = 30
@@ -51,16 +51,21 @@ def create_app():
         from werkzeug.middleware.proxy_fix import ProxyFix
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
+    session_cookie.register(app)
+    version = asset_version(data_paths.STATIC_DIR)
+
     # Request hooks run in this order: who is asking, the CSRF check, then
     # sign-in required.
     request_user.register(app)
     csrf_check.register(app)
     request_user.register_login_check(app)
+    # Response hooks run in the reverse of the order they are registered, so
+    # compression, registered first, runs last on the finished response.
+    response_compress.register(app)
     security_headers.register(app)
+    static_cache.register(app, version)
     time_format.register(app)
     error_handlers.register(app)
-
-    version = asset_version(data_paths.STATIC_DIR)
 
     @app.context_processor
     def page_globals():

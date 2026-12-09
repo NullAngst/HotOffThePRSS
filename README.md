@@ -319,6 +319,7 @@ If `user.json` becomes unreadable, sign-in and first-time setup are both blocked
 - A feed download is cut off after 20 seconds or 15 MB, whichever comes first.
 - Config backups contain full webhook addresses, tokens and feed cookies. Treat them like passwords.
 - The login throttle keys on client address. Behind a reverse proxy without `PRSS_TRUST_PROXY=1`, every client shares one address.
+- Pages, CSS, JS and status updates are gzip-compressed by the app itself. Proxies in front (Cloudflare, nginx) accept that as is; nothing needs changing there.
 - Anyone with an account can make the server fetch any address through Preview, Send test or a feed. Only give accounts to people you trust with that.
 
 Developers: `pip install pytest && python -m pytest tests` runs the test suite. It spins up a local feed and destination and checks the duplicate cases above, and upgrades a data folder written by the previous release (`tests/fixtures/previous_release`) to make sure nothing is reposted or lost. See `maintenance.md` for upkeep.

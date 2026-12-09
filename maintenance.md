@@ -38,6 +38,7 @@ The trade-off of not pinning: a brand-new Python release can, rarely, break a pa
 | Tracking parameter list | `prss/articles/entry_identity.py`, `TRACKING_PARAM` | If a feed's links carry a new click-tracking parameter that changes every download, add it here |
 | 2FA, OPML, time zone packages | `Docker/requirements.txt` | `pyotp`, `qrcode`, `defusedxml`, `tzdata`. Lower bounds only, like the rest. If a new release of one breaks, `tests/test_two_factor.py` and `tests/test_opml.py` fail first |
 | Digest length limits | `DIGEST_BUDGET` in each `prss/destinations/send_*.py` | Characters per digest message. Lower one if a service starts refusing long digests |
+| Page speed | `prss/web/response_compress.py`, `static_cache.py`, `session_cookie.py` | In the browser's dev tools, Network tab, reload the Feeds page. The page and `/api/status` should say `gzip`, CSS and JS should come from cache with no `Set-Cookie`, and `/api/status` should repeat about every 10 seconds while nothing is queued. `tests/test_web_performance.py` checks the headers |
 | Previous-release fixture | `tests/fixtures/previous_release` | A data folder from the release before the `prss/` restructure. Keep it. When a release changes the data format, add a new fixture next to it the same way rather than replacing it, so every upgrade path stays tested |
 
 ## 4. Run the checks locally

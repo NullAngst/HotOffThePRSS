@@ -35,13 +35,26 @@ def view_digests():
     return _board(True)
 
 
+def _int_arg(name):
+    try:
+        return max(0, int(request.args.get(name, 0)))
+    except ValueError:
+        return 0
+
+
 def api_status():
+    """The dashboard's live updates. Optional query arguments keep each poll
+    small: board=feeds or board=digests returns only that page's rows, and
+    after=<id> only the deliveries newer than the ones already shown. Without
+    them the answer is the same as in earlier versions."""
     cfg = load_config(strict=True)
-    snap = dashboard_snapshot(with_sources=False)
+    snap = dashboard_snapshot(with_sources=False, deliveries_after=_int_arg("after"))
+    board = request.args.get("board")
+    feeds = [f for f in cfg["FEEDS"] if board not in ("feeds", "digests") or is_digest(f) == (board == "digests")]
     return jsonify(
         now=snap["now"],
         scheduler=snap["scheduler"],
-        feeds=[feed_view(f, snap["feeds"].get(f["id"]), snap["waiting"].get(f["id"], 0)) for f in cfg["FEEDS"]],
+        feeds=[feed_view(f, snap["feeds"].get(f["id"]), snap["waiting"].get(f["id"], 0)) for f in feeds],
         deliveries=[{k: d[k] for k in DELIVERY_FIELDS} for d in snap["deliveries"]],
     )
 
