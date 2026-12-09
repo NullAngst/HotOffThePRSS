@@ -12,7 +12,7 @@ PGID="${PGID:-1000}"
 log() { printf '[entrypoint] %s\n' "$*" >&2; }
 
 missing=""
-for cmd in python3 gunicorn find chown id mkdir sleep; do
+for cmd in python3 find chown id mkdir sleep; do
   command -v "$cmd" >/dev/null 2>&1 || missing="$missing $cmd"
 done
 if [ -n "$missing" ]; then
@@ -49,7 +49,7 @@ fi
 cd /app || exit 1
 
 # Upgrade the data folder from any earlier version, once, up front, so the
-# scheduler and every gunicorn worker start against current files. Does
+# scheduler and the web server start against current files. Does
 # nothing when everything is already current. A failure here stops the
 # container instead of starting on half-upgraded data.
 python3 -m prss.migrate.run_migrations
@@ -74,28 +74,14 @@ scheduler_loop() {
   done
 }
 
-# Listen on IPv6 and IPv4. A 0.0.0.0-only bind refuses connections that a
-# reverse proxy makes to the container's IPv6 address, which shows up as
-# intermittent 502s. Falls back to IPv4 when IPv6 is disabled in the
-# container. PRSS_BIND overrides the choice entirely.
-BIND="${PRSS_BIND:-}"
-if [ -z "$BIND" ]; then
-  if python3 -c "import socket; s=socket.socket(socket.AF_INET6); s.bind(('::', 0))" 2>/dev/null; then
-    BIND="[::]:5000"
-  else
-    BIND="0.0.0.0:5000"
-  fi
-fi
-
 scheduler_loop &
 sched_pid=$!
 
-# Keep idle connections open longer than a reverse proxy's upstream
-# keepalive (nginx uses 60s), so the proxy never reuses a connection
-# gunicorn has just closed.
-gunicorn --bind "$BIND" --workers 2 --threads 4 --timeout 60 --graceful-timeout 20 \
-  --keep-alive "${PRSS_KEEPALIVE:-75}" --worker-tmp-dir /dev/shm \
-  --access-logfile - --error-logfile - main_web:app &
+# The web server listens on IPv6 and IPv4 (a 0.0.0.0-only bind refuses a
+# reverse proxy that connects to the container's IPv6 address, which shows
+# up as intermittent 502s), or IPv4 only when the container has no IPv6.
+# PRSS_BIND, PRSS_THREADS and PRSS_KEEPALIVE adjust it; see web_server.py.
+python3 -m prss.web.web_server &
 web_pid=$!
 
 signalled=0

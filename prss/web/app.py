@@ -1,4 +1,4 @@
-# Builds the Flask app. Serve with: gunicorn main_web:app (main_web.py in the
+# Builds the Flask app. Served by prss/web/web_server.py (main_web.py in the
 # project folder imports `app` from here).
 #
 # This file owns the wiring: settings, request hooks in the order they must
@@ -17,7 +17,8 @@ from prss.state.alerts_overview import current_alert_count
 from prss.web import (request_user, csrf_check, security_headers, time_format, error_handlers,
                       routes_auth, routes_health, routes_dashboard, routes_feeds, routes_bulk_edit,
                       routes_feed_tools, routes_settings, routes_users, routes_backup, routes_alerts,
-                      routes_opml, routes_two_factor, session_cookie, static_cache, response_compress)
+                      routes_opml, routes_two_factor, session_cookie, static_cache, response_compress,
+                      access_log)
 from prss.web.asset_version import asset_version
 
 SESSION_DAYS = 30
@@ -54,6 +55,9 @@ def create_app():
     session_cookie.register(app)
     version = asset_version(data_paths.STATIC_DIR)
 
+    # Registered first so its timer starts before, and its log line is
+    # written after, every other hook.
+    access_log.register(app)
     # Request hooks run in this order: who is asking, the CSRF check, then
     # sign-in required.
     request_user.register(app)
