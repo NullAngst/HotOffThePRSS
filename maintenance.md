@@ -39,6 +39,7 @@ The trade-off of not pinning: a brand-new Python release can, rarely, break a pa
 | 2FA, OPML, time zone packages | `Docker/requirements.txt` | `pyotp`, `qrcode`, `defusedxml`, `tzdata`. Lower bounds only, like the rest. If a new release of one breaks, `tests/test_two_factor.py` and `tests/test_opml.py` fail first |
 | Digest length limits | `DIGEST_BUDGET` in each `prss/destinations/send_*.py` | Characters per digest message. Lower one if a service starts refusing long digests |
 | Page speed | `prss/web/response_compress.py`, `static_cache.py`, `session_cookie.py` | In the browser's dev tools, Network tab, reload the Feeds page. The page and `/api/status` should say `gzip`, CSS and JS should come from cache with no `Set-Cookie`, and `/api/status` should repeat about every 10 seconds while nothing is queued. `tests/test_web_performance.py` checks the headers |
+| Web server | `waitress` in `Docker/requirements.txt`, started by `prss/web/web_server.py` | `tests/test_web_server.py` holds 20 idle connections open and checks a page still answers within 2 seconds. If it fails after an update, the server has started giving idle connections a thread. Do not switch back to gunicorn's threaded worker: from 25 on it does exactly that |
 | Previous-release fixture | `tests/fixtures/previous_release` | A data folder from the release before the `prss/` restructure. Keep it. When a release changes the data format, add a new fixture next to it the same way rather than replacing it, so every upgrade path stays tested |
 
 ## 4. Run the checks locally
@@ -76,6 +77,7 @@ Nothing needs pruning by hand. The scheduler trims the seen-article memory, the 
 |---|---|
 | "Scheduler is not running" | Check the log for a crash loop. The entrypoint restarts the scheduler every 5 seconds and logs each exit |
 | "Another scheduler is already using this data directory" | A second copy (another container, a systemd service) points at the same folder. Stop one |
+| Pages take seconds to load | Look for `[web]` lines in the log: each request shows how long it took. Long times there mean the app is slow; short times there but a slow browser mean something in between (proxy, network). A `Task queue depth` warning means every web thread was busy; raise `PRSS_THREADS` |
 | "Accounts file unreadable" page | `user.json` is damaged. Restore the newest `user.json.pre-*.bak` |
 | Feeds can not be saved, red banner about `config.json` | `config.json` is damaged. Restore a backup from the Backup page or the newest `config.json.*.bak` |
 | Permission denied errors after an update | `PUID`/`PGID` do not match the data folder's owner and the container could not change it. Fix the owner on the host, or set `PUID=0` |

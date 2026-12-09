@@ -106,7 +106,7 @@ def toggle_pause_feed(feed_id):
 
 def force_check_feed(feed_id):
     """Queues a check for the scheduler instead of running it inside the web
-    request, which could time out the gunicorn worker and race with the
+    request, which could tie up a web server thread and race with the
     scheduler checking the same feed."""
     feed = find_feed(load_config(strict=True), feed_id)
     if not feed:

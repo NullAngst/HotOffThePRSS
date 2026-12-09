@@ -23,7 +23,8 @@ def _read_key():
 
 
 def _create_key():
-    """Create the key only if no file exists. Several gunicorn workers start
+    """Create the key only if no file exists. Several processes (the web
+    server, the scheduler, a second copy on the same data folder) can start
     at the same moment on first boot, and os.link() fails when the target
     exists, so exactly one of them wins and the rest read its key."""
     fd, tmp = tempfile.mkstemp(prefix=".tmp_key_", dir=data_paths.DATA_DIR)

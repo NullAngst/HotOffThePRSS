@@ -1,5 +1,16 @@
 # Changes
 
+2026.12.09 - Backend overhaul
+
+* The web UI is served by waitress instead of gunicorn. From release 25 on, gunicorn's threaded worker gives each new connection a thread and waits up to 5 seconds for its request. Browsers and reverse proxies open spare connections and leave them idle, so a few of them used up all 8 threads and a click on Feeds or Digests waited behind them. With 32 idle connections a page waited up to 40 seconds on gunicorn 27; on waitress it took 0.03 seconds with 64. Every build installs the newest gunicorn, which is how this appeared without any change to the app.
+* New `prss/web/web_server.py` starts waitress: port 5000 on IPv6 and IPv4 (IPv4 only without IPv6, as before), 8 threads, idle connections closed after 75 seconds, and a clean shutdown on docker stop. `PRSS_BIND`, `PRSS_THREADS` and `PRSS_KEEPALIVE` adjust it, with or without Docker.
+* Access log: one line per request on stdout with the time it took, so slow requests show up in docker logs. `PRSS_ACCESS_LOG=0` turns it off. It replaces gunicorn's access log, which had no timings.
+* Package change: `gunicorn` replaced by `waitress` in `Docker/requirements.txt`.
+* Without Docker: the systemd web unit now runs `venv/bin/python -m prss.web.web_server`. An old unit that still runs gunicorn keeps working, with the stalls.
+* Tests: 97 to 100, including 20 idle connections held open while a page must answer within 2 seconds.
+
+Reasons for changes: clicking between pages could take up to a minute. Page rendering was never the problem (about 40 ms for the Feeds page with 200 feeds, and under 0.1 seconds with the scheduler delivering in the background). The stall came only from idle connections: it showed up on gunicorn 27 and not on gunicorn 23, and it does not happen at all on waitress. Docker setups need no change: stop, pull, start.
+
 2026.12.09 - Performance
 
 * Pages, CSS, JS and status updates are gzip-compressed by the app (standard library only, no new packages). The Feeds page with 200 feeds went from 1,030 KB to 37 KB per load.

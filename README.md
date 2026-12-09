@@ -31,7 +31,7 @@ Hot Off The PRSS is a self-hosted relay that watches RSS and Atom feeds and post
 
 Two processes run side by side:
 
-- `main_web.py` starts the Flask web UI, served by gunicorn.
+- `main_web.py` holds the Flask web UI, served by waitress through `prss/web/web_server.py`.
 - `scheduler.py` starts the scheduler, which checks due feeds (several in parallel), posts new articles, and records results. Only one scheduler runs per data folder; a second one waits until the first stops.
 
 Both are short entry files. The code lives in `prss/`, one feature per file, grouped by what it touches:
@@ -90,7 +90,7 @@ Steps:
 1. Clone the repository and `cd` into it.
 2. Create a virtual environment: `python3 -m venv venv`
 3. Install the dependencies: `venv/bin/pip install --upgrade -r Docker/requirements.txt`
-4. Start the web UI: `venv/bin/gunicorn --bind 0.0.0.0:5000 --workers 2 --threads 4 --timeout 60 main_web:app`
+4. Start the web UI: `venv/bin/python -m prss.web.web_server` (listens on port 5000 on every address)
 5. In a second terminal, start the scheduler: `venv/bin/python scheduler.py`
 
 To run it under systemd instead, create `/etc/systemd/system/hotofftheprss-web.service`:
@@ -104,7 +104,7 @@ Wants=network-online.target
 [Service]
 User=your_user
 WorkingDirectory=/home/your_user/HotOffThePRSS
-ExecStart=/home/your_user/HotOffThePRSS/venv/bin/gunicorn --workers 2 --threads 4 --timeout 60 --bind 0.0.0.0:5000 main_web:app
+ExecStart=/home/your_user/HotOffThePRSS/venv/bin/python -m prss.web.web_server
 Restart=always
 
 [Install]
@@ -138,7 +138,7 @@ DO NOT run a second scheduler against the same data folder, for example the Dock
 
 Stop the old version, update the code, start the new one. The data folder is upgraded on start, by itself, with backups kept. Nothing needs converting by hand. Docker and Portainer steps, what each upgrade step does, and how to roll back are in [Docker/README.md](Docker/README.md#upgrading-from-an-earlier-version).
 
-Without Docker: stop both services, `git pull`, `venv/bin/pip install --upgrade -r Docker/requirements.txt`, start both services. The systemd units above keep working as they are; `main_web.py` and `scheduler.py` have not moved.
+Without Docker: stop both services, `git pull`, `venv/bin/pip install --upgrade -r Docker/requirements.txt`, start both services. If your web unit still starts gunicorn, change its `ExecStart` to the one above. The old line keeps working, but gunicorn 25 and newer stall page loads for seconds at a time whenever a browser or proxy holds idle connections open.
 
 On first start the new version:
 
@@ -309,7 +309,10 @@ If `user.json` becomes unreadable, sign-in and first-time setup are both blocked
 | `PRSS_MAX_POSTS_PER_CHECK` | `20` | Per destination. Beyond this the oldest new articles are skipped and logged, which guards against a feed that suddenly changes all its article ids |
 | `PRSS_USER_AGENT` | current Chrome | Default User-Agent for feed requests. The built-in one follows Chrome's release schedule by date, so it never needs a manual bump. A feed's own setting overrides it |
 | `PRSS_TELEGRAM_API` | `https://api.telegram.org` | Only for a self-hosted Telegram Bot API server |
-| `PRSS_BIND` | `[::]:5000` | Docker only. Address gunicorn listens on inside the container |
+| `PRSS_BIND` | `[::]:5000 0.0.0.0:5000` | Where the web UI listens, space separated. IPv4 only when there is no IPv6 |
+| `PRSS_THREADS` | `8` | Web requests handled at the same time |
+| `PRSS_KEEPALIVE` | `75` | Seconds an idle connection to the web UI stays open. Keep it above your reverse proxy's upstream keepalive (nginx: 60) |
+| `PRSS_ACCESS_LOG` | `1` | `0` stops the one-line-per-request log, which includes how long each request took |
 | `PRSS_DATA_PATH` | `/data/compose/hotofftheprss` | Docker Compose only. Host folder mounted as the data folder |
 | `PRSS_PORT` | `5000` | Docker Compose only. Host port for the dashboard |
 
