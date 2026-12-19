@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<rss version="2.0"><channel><title>Blog</title>
+<item><title>Permalink guid</title><guid>https://blog.example/p/1</guid><pubDate>Fri, 18 Dec 2026 22:30:00 EST</pubDate></item>
+<item><title>Both</title><guid>https://blog.example/p/2</guid><link>https://blog.example/p/2?from=rss</link></item>
+</channel></rss>

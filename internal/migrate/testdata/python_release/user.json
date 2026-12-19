@@ -1,0 +1,29 @@
+[
+  {
+    "id": "451515f1-cbb1-43bd-a1f5-0deb870d7b49",
+    "username": "owner",
+    "password": "scrypt:32768:8:1$5VyyHtNdHKKUNgZb$cf606e50fc7fdf95577026791bf3e0f4e0f2057e0b6762a25463450b10ccf9f124b4988d7ec9a7311a0520db4f326b05ca4329c1f51b6f1bc8dc8f70938fef9c",
+    "role": "owner",
+    "session_epoch": 0
+  },
+  {
+    "id": "19bf0b54-8276-4c30-b599-03bf4b4eb40e",
+    "username": "helper",
+    "password": "scrypt:32768:8:1$pBvDE97qaCnfZMYv$9c3a1e0e7e9fc9ed984c96d5ad7667f02db57233d712c491be901066afaab2a050093d540b6b06fb91c88d7b4c41d440744b5f805d1b8e0823344ba37032cef8",
+    "role": "admin",
+    "session_epoch": 1,
+    "totp_secret": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+    "recovery_codes": [
+      "d5e407fd8ef24210f246706923d76eebcbf0ffd595197392d231a574f3ab20d2",
+      "567e93ef6167d9b3e6eabdd59d79c096e9c32c43591b05f8fef221242835f4fb",
+      "eff8c1ac42ca21ba414d98fa44064b6752c06e7f276d9acea571901cfb1a03f1",
+      "9dd49ec652863e64ef031b1040c91916a846463b27452b373a12612e8622cdd9",
+      "c1d9e30d9f514aedd1d89d4f51767be112be6865fe8d828addabd054ff348aca",
+      "67a3fab091c3aabc98178d738ad99f9f7c9beeed7a863f2b86a2dc31d4229c3c",
+      "e37b94713991e8cef5b9e96a6cab7aae386a38b6072c00cff3386749fa48d453",
+      "44b652c7490237099e58edd68b9e2f8f6567e05b0c71b113e2676798cfda1cc0",
+      "17e00a2b291b6ff8c800b2809c4176f2a95c5353a2f8b3c64e3e1d7fe4a2bdb2",
+      "d816c5a5996552223bc7bf14651affddbf6369970d86d553d4a43eda643b74ac"
+    ]
+  }
+]

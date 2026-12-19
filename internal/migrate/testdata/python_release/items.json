@@ -1,0 +1,20 @@
+{
+  "a": [
+    {"stage": 0, "guid": "a-1", "title": "Old A1", "link": "https://ex.test/a1", "age": -7200},
+    {"stage": 0, "guid": "a-2", "title": "Old A2 &amp; friends", "link": "https://ex.test/a2?utm_source=x", "age": -3600},
+    {"stage": 1, "guid": "a-3", "title": "Posted A3", "link": "https://ex.test/a3", "age": -120, "summary": "<p>Hello <b>there</b></p>"},
+    {"stage": 1, "guid": "a-4", "title": "A sponsored story", "link": "https://ex.test/a4", "age": -100},
+    {"stage": 2, "guid": "a-5", "title": "New A5", "link": "https://ex.test/a5", "age": -60}
+  ],
+  "b": [
+    {"stage": 0, "guid": "tag:ex.test,2026:b-1", "title": "Old B1", "link": "https://ex.test/b1", "age": -9000},
+    {"stage": 1, "guid": "tag:ex.test,2026:b-2", "title": "Posted B2 &lt;3", "link": "https://ex.test/b2", "age": -90},
+    {"stage": 2, "guid": "tag:ex.test,2026:b-3", "title": "New B3", "link": "https://ex.test/b3", "age": -30}
+  ],
+  "d": [
+    {"stage": 0, "guid": "d-1", "title": "Digest old", "link": "https://ex.test/d1", "age": -5000},
+    {"stage": 1, "guid": "d-2", "title": "Digest queued 1", "link": "https://ex.test/d2", "age": -200},
+    {"stage": 1, "guid": "d-3", "title": "Digest queued 2", "link": "https://ex.test/d3", "age": -150},
+    {"stage": 2, "guid": "d-4", "title": "Digest new", "link": "https://ex.test/d4", "age": -40}
+  ]
+}

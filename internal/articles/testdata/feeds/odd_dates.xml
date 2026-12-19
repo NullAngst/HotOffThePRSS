@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<rss version="2.0"><channel><title>Dates</title>
+<item><title>Space separated</title><guid isPermaLink="false">d1</guid><pubDate>2026-12-19 10:00:00</pubDate></item>
+<item><title>No weekday EST</title><guid isPermaLink="false">d2</guid><pubDate>19 Dec 2026 10:00 EST</pubDate></item>
+<item><title>Two digit year</title><guid isPermaLink="false">d3</guid><pubDate>Sat, 19 Dec 26 10:00:00 GMT</pubDate></item>
+<item><title>Fraction and offset</title><guid isPermaLink="false">d4</guid><pubDate>2026-12-19T10:00:00.123+05:30</pubDate></item>
+<item><title>Asctime</title><guid isPermaLink="false">d5</guid><pubDate>Sat Dec 19 10:00:00 2026</pubDate></item>
+<item><title>GMT offset</title><guid isPermaLink="false">d6</guid><pubDate>Sat, 19 Dec 2026 10:00:00 GMT+02:00</pubDate></item>
+<item><title>Garbage</title><guid isPermaLink="false">d7</guid><pubDate>yesterday-ish</pubDate></item>
+<item><title>Day month swapped</title><guid isPermaLink="false">d8</guid><pubDate>Sat, Dec 19 2026 10:00:00 +0100</pubDate></item>
+</channel></rss>

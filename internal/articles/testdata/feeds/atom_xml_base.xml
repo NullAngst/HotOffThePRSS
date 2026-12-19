@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://base.example/blog/"><title>Base</title>
+<entry><title>Relative link</title><id>urn:x:1</id><link href="posts/1.html"/><updated>2026-12-19T00:00:00Z</updated></entry>
+<entry xml:base="/other/"><title>No id</title><link href="2.html"/><updated>2026-12-19T00:00:01Z</updated></entry>
+</feed>

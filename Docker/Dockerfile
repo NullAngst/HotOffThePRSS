@@ -1,42 +1,53 @@
-# Tracks the newest Python 3 release on purpose. docker-compose.yml rebuilds
-# without cache and pulls this image on every deploy, so each redeploy picks
-# up current Python, Debian security fixes and Python packages.
-FROM python:3-slim
+# Two stages: Go builds one static binary, then a bare Alpine image runs it.
+#
+# Both base images track their newest release on purpose, and the build
+# updates every Go module to its newest version before compiling.
+# docker-compose.yml rebuilds without cache and pulls the base images on every
+# deploy, so each redeploy picks up current Go, current Alpine security fixes
+# and current dependencies. If an update ever breaks the build, the deploy
+# fails and the running container is left alone.
+FROM golang:alpine AS build
 
-ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    PIP_ROOT_USER_ACTION=ignore \
-    PRSS_DATA_DIR=/data \
-    PUID=1000 \
-    PGID=1000
+# go-sqlite3 is SQLite's own C code, so the build needs a C compiler.
+RUN apk add --no-cache gcc musl-dev
 
-WORKDIR /app
-
-COPY Docker/requirements.txt .
-RUN pip install --upgrade pip && pip install --upgrade -r requirements.txt
-
-# The application code lives in the image. Only data is on the volume, so
-# rebuilding the image is all an update needs.
-COPY main_web.py scheduler.py ./
-COPY prss ./prss
+WORKDIR /src
+COPY go.mod go.sum ./
+COPY assets.go ./
+COPY cmd ./cmd
+COPY internal ./internal
 COPY templates ./templates
 COPY static ./static
-# Strip CRLF line endings in case the file was edited on Windows or in a
-# web editor; bash refuses to run a script with them.
-COPY Docker/docker_entrypoint.sh /tmp/docker_entrypoint.sh
-RUN tr -d '\r' < /tmp/docker_entrypoint.sh > /app/docker_entrypoint.sh \
-    && rm /tmp/docker_entrypoint.sh \
-    && chmod 755 /app/docker_entrypoint.sh
+
+# Newest release of every dependency, then a static build. Templates and
+# static files are embedded, so the binary is the whole app.
+RUN go get -u ./... \
+    && go mod tidy \
+    && CGO_ENABLED=1 go build -trimpath \
+        -tags 'sqlite_omit_load_extension osusergo netgo' \
+        -ldflags '-s -w -linkmode external -extldflags "-static"' \
+        -o /out/prss ./cmd/prss
+
+FROM alpine:latest
+
+# ca-certificates for HTTPS feeds and webhooks. Time zones are built into
+# the binary.
+RUN apk add --no-cache ca-certificates
+
+COPY --from=build /out/prss /usr/local/bin/prss
+
+ENV PRSS_DATA_DIR=/data \
+    PUID=1000 \
+    PGID=1000
 
 VOLUME /data
 EXPOSE 5000
 
 # Healthy only while both the web UI and the scheduler are running.
 HEALTHCHECK --interval=60s --timeout=5s --start-period=30s --retries=3 \
-  CMD python3 -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5000/healthz', timeout=4).status == 200 else 1)"
+  CMD ["prss", "healthcheck"]
 
-# Invoked through bash so the container still starts if the executable bit
-# is lost (GitHub web uploads drop it).
-ENTRYPOINT ["bash", "/app/docker_entrypoint.sh"]
+# Starts as root only long enough to hand /data to PUID:PGID, then drops to
+# that user by itself. No shell script in between.
+ENTRYPOINT ["prss"]
+CMD ["serve"]

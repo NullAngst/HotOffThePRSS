@@ -1,0 +1,78 @@
+{
+    "FEEDS": [
+        {
+            "id": "feed-news",
+            "name": "News",
+            "url": "http://127.0.0.1:39513/a",
+            "extra_urls": [
+                "http://127.0.0.1:39513/b"
+            ],
+            "update_interval": 300,
+            "active": true,
+            "filters": {
+                "exclude": [
+                    "sponsored"
+                ]
+            },
+            "webhooks": [
+                {
+                    "type": "webhook",
+                    "label": "generic",
+                    "url": "http://127.0.0.1:39513/hook"
+                },
+                {
+                    "type": "discord",
+                    "label": "disc",
+                    "url": "http://127.0.0.1:39513/discord"
+                }
+            ],
+            "alert_enabled": true,
+            "alert_after": 86400
+        },
+        {
+            "id": "feed-digest",
+            "name": "Busy",
+            "url": "http://127.0.0.1:39513/d",
+            "update_interval": 300,
+            "active": true,
+            "mode": "digest",
+            "digest_every": 86400,
+            "webhooks": [
+                {
+                    "type": "webhook",
+                    "label": "digest",
+                    "url": "http://127.0.0.1:39513/hook2"
+                }
+            ],
+            "alert_enabled": true,
+            "alert_after": 86400
+        },
+        {
+            "id": "feed-paused",
+            "name": "Paused",
+            "url": "http://127.0.0.1:39513/a",
+            "update_interval": 600,
+            "active": false,
+            "webhooks": [
+                {
+                    "type": "webhook",
+                    "label": "generic",
+                    "url": "http://127.0.0.1:39513/hook"
+                }
+            ],
+            "alert_enabled": true,
+            "alert_after": 86400
+        }
+    ],
+    "ALERTS": {
+        "destinations": [
+            {
+                "type": "webhook",
+                "label": "alerts",
+                "url": "http://127.0.0.1:39513/alerts"
+            }
+        ],
+        "default_after": 86400
+    },
+    "version": 5
+}

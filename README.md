@@ -25,31 +25,36 @@ Hot Off The PRSS is a self-hosted relay that watches RSS and Atom feeds and post
 - **Preview and test tools.** Preview a feed before saving it, and send a test message to any destination from the form.
 - **Roles.** Owner, Super Admin and Admin. Passwords are salted and hashed.
 - **Backup and restore** of feeds and users as JSON.
-- **Automatic upgrades.** Data from older versions is migrated on first start, with backups kept.
+- **One small binary.** Written in Go: web UI, scheduler and every page and script are a single static executable, about 14 MB, with no runtime to install.
+- **Drop-in upgrade** from the last Python release. Same data folder, same files, nothing reposted.
 
 ## How it works
 
-Two processes run side by side:
+One program, `prss`, runs both halves:
 
-- `main_web.py` holds the Flask web UI, served by waitress through `prss/web/web_server.py`.
-- `scheduler.py` starts the scheduler, which checks due feeds (several in parallel), posts new articles, and records results. Only one scheduler runs per data folder; a second one waits until the first stops.
+- The web UI, Go's own HTTP server. Templates, CSS and JavaScript are built into the binary.
+- The scheduler, which checks due feeds (several in parallel), posts new articles, and records results. Only one scheduler runs per data folder; a second one waits until the first stops.
 
-Both are short entry files. The code lives in `prss/`, one feature per file, grouped by what it touches:
+`prss serve` starts both. The other commands are `prss check` (prepare the data folder and say whether it can be used, then exit), `prss reset-2fa USERNAME` and `prss healthcheck`.
+
+The code is one feature per file, grouped by what it touches:
 
 | Folder | What is in it |
 |---|---|
-| `prss/storage` | Data folder paths, atomic writes, locks, the SQLite connection and schema |
-| `prss/migrate` | Upgrading data from earlier versions. `run_migrations.py` owns the order; each step is its own file |
-| `prss/config` | Reading, writing and normalizing `config.json`, and feed cookies |
-| `prss/users` | Accounts: sign-in, passwords, roles, restore |
-| `prss/state` | What the state database remembers: seen articles, feed health, delivery log, sign-in throttle |
-| `prss/feeds` | Changes to feeds that the web UI asks for: add, edit, delete, pause, reorder, restore |
-| `prss/fetch` | Downloading and parsing feeds |
-| `prss/articles` | Turning feed entries into articles and the keys they are remembered by |
-| `prss/destinations` | One file per service (`send_discord.py`, `send_slack.py`, ...) plus validation and identity |
-| `prss/scheduler` | The scheduler loop. `check_feed.py` owns the order of one check; each step is its own file |
-| `prss/web` | Flask: request checks, one `routes_*.py` file per page group. Routes never touch files or the database directly |
-| `static/js` | The dashboard's scripts, one feature per file. `page_start.js` starts them in order |
+| `cmd/prss` | The `prss` command: starts the web UI and scheduler, handles shutdown |
+| `internal/storage` | Data folder paths, atomic writes, locks, the SQLite connection and schema |
+| `internal/migrate` | Checking and taking over a data folder from the last Python release |
+| `internal/config` | Reading, writing and normalizing `config.json`, digests, filters and feed cookies |
+| `internal/users` | Accounts: sign-in, password hashes, roles, two-factor, restore |
+| `internal/state` | What the state database remembers: seen articles, feed health, delivery log, sign-in throttle |
+| `internal/feeds` | Changes to feeds that the web UI asks for: add, edit, delete, pause, reorder, restore, OPML |
+| `internal/fetch` | Downloading feeds |
+| `internal/feedparse` | Parsing RSS, Atom and RDF, written to give the same article ids and dates as Python's feedparser, so nothing is reposted after the switch |
+| `internal/articles` | Turning feed entries into articles, the keys they are remembered by, and keyword filters |
+| `internal/destinations` | One file per service (`send_discord.go`, `send_slack.go`, ...) plus validation and identity |
+| `internal/scheduler` | The scheduler loop. `check_feed.go` owns the order of one check; each step is its own file |
+| `internal/web` | Request checks and one `routes_*.go` file per page group. Routes never touch files or the database directly |
+| `templates`, `static` | Pages and the dashboard's scripts, one feature per file. `static/js/page_start.js` starts them in order |
 
 They share a data folder:
 
@@ -60,11 +65,11 @@ They share a data folder:
 | `secret.key` | Session signing key |
 | `prss_state.db` | SQLite: seen-article memory, feed health, delivery log, scheduler heartbeat |
 
-The data folder is the project folder by default (the one holding `main_web.py`). Set `PRSS_DATA_DIR` to put it somewhere else (Docker uses `/data`).
+The data folder is the folder `prss` is started from (`WorkingDirectory` under systemd). Set `PRSS_DATA_DIR` to put it somewhere else (Docker uses `/data`).
 
 ## Running with Docker
 
-Everything for Docker and Portainer is in the `Docker` folder, with step-by-step instructions in [Docker/README.md](Docker/README.md): a Portainer stack built from this repository, a Portainer Web editor stack with an image built on the host, plain Docker Compose, and upgrading from an earlier version.
+Everything for Docker and Portainer is in the `Docker` folder, with step-by-step instructions in [Docker/README.md](Docker/README.md): a Portainer stack built from this repository, a Portainer Web editor stack with an image built on the host, plain Docker Compose, and moving an existing install over from the Python version.
 
 The quickest start, with Docker Compose:
 
@@ -74,7 +79,7 @@ The quickest start, with Docker Compose:
 
 The data lands in `/data/compose/hotofftheprss` and the app runs as user 1000. To change either, see the variables in Docker/README.md.
 
-The container starts as root only long enough to hand the data folder to `PUID:PGID`, then runs everything as that user. Every build pulls the newest Python 3 image and the newest release of every package, since the compose file turns the build cache off. Builds take a little longer. In exchange nothing quietly goes out of date.
+The container starts as root only long enough to hand the data folder to `PUID:PGID`, then the binary drops to that user itself. Every build pulls the newest Go and Alpine images and updates every Go module to its newest release before compiling, since the compose file turns the build cache off. Builds take a minute or two. In exchange nothing quietly goes out of date, and if an update ever breaks the build the deploy fails and the running container is left alone.
 
 Now the dashboard is up, the scheduler is checking feeds in the background, and the container reports healthy only while both are running.
 
@@ -82,47 +87,29 @@ Now the dashboard is up, the scheduler is checking feeds in the background, and 
 
 Prerequisites:
 
-- Python 3.10 or newer, with `venv`.
+- Go, current release. Your distro's package works if it is recent; otherwise get it from go.dev.
+- A C compiler (`gcc`), since SQLite is compiled in. I use openSUSE, so in my case that is `sudo zypper install go gcc`. On Debian or Ubuntu it is `golang gcc`, on Fedora `golang gcc`, or whichever your package manager calls them.
 - A user to run it as. The examples use `your_user`.
 
 Steps:
 
 1. Clone the repository and `cd` into it.
-2. Create a virtual environment: `python3 -m venv venv`
-3. Install the dependencies: `venv/bin/pip install --upgrade -r Docker/requirements.txt`
-4. Start the web UI: `venv/bin/python -m prss.web.web_server` (listens on port 5000 on every address)
-5. In a second terminal, start the scheduler: `venv/bin/python scheduler.py`
+2. Update the dependencies to their newest releases: `go get -u ./... && go mod tidy` (the Docker build does the same thing). Optional, since the repository's versions build fine.
+3. Build it: `go build -trimpath -o prss ./cmd/prss`
+4. Start it: `./prss serve`. It listens on port 5000 on every address and keeps its data in the current folder.
 
-To run it under systemd instead, create `/etc/systemd/system/hotofftheprss-web.service`:
+To run it under systemd, create `/etc/systemd/system/hotofftheprss.service`:
 
 ```ini
 [Unit]
-Description=Hot Off The PRSS web UI
+Description=Hot Off The PRSS
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 User=your_user
 WorkingDirectory=/home/your_user/HotOffThePRSS
-ExecStart=/home/your_user/HotOffThePRSS/venv/bin/python -m prss.web.web_server
-Restart=always
-
-[Install]
-WantedBy=multi-user.target
-```
-
-and `/etc/systemd/system/hotofftheprss-scheduler.service`:
-
-```ini
-[Unit]
-Description=Hot Off The PRSS scheduler
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-User=your_user
-WorkingDirectory=/home/your_user/HotOffThePRSS
-ExecStart=/home/your_user/HotOffThePRSS/venv/bin/python scheduler.py
+ExecStart=/home/your_user/HotOffThePRSS/prss serve
 Restart=always
 TimeoutStopSec=30
 
@@ -130,27 +117,32 @@ TimeoutStopSec=30
 WantedBy=multi-user.target
 ```
 
-Then run `sudo systemctl daemon-reload && sudo systemctl enable --now hotofftheprss-web hotofftheprss-scheduler`.
+Then run `sudo systemctl daemon-reload && sudo systemctl enable --now hotofftheprss`.
 
-DO NOT run a second scheduler against the same data folder, for example the Docker container and a systemd service pointed at one directory. The second one only waits, so nothing double posts, but nothing extra gets done either.
+To update: `git checkout -- go.mod go.sum` (undoes step 2 so the pull applies cleanly), `git pull`, repeat steps 2 and 3, then `sudo systemctl restart hotofftheprss`.
 
-## Upgrading from an earlier version
+DO NOT run two copies against the same data folder, for example the Docker container and a systemd service pointed at one directory. The second scheduler only waits, so nothing double posts, but nothing extra gets done either.
 
-Stop the old version, update the code, start the new one. The data folder is upgraded on start, by itself, with backups kept. Nothing needs converting by hand. Docker and Portainer steps, what each upgrade step does, and how to roll back are in [Docker/README.md](Docker/README.md#upgrading-from-an-earlier-version).
+## Moving over from the Python version
 
-Without Docker: stop both services, `git pull`, `venv/bin/pip install --upgrade -r Docker/requirements.txt`, start both services. If your web unit still starts gunicorn, change its `ExecStart` to the one above. The old line keeps working, but gunicorn 25 and newer stall page loads for seconds at a time whenever a browser or proxy holds idle connections open.
+The Go version reads and writes exactly the files the last Python release left behind: `config.json` version 5, `user.json` with its password hashes, `secret.key` and `prss_state.db` schema 4. Point it at the same data folder and it carries on where Python stopped. Feeds, destinations, accounts, two-factor, seen-article memory, queued digests, alerts and the delivery log all stay. Nothing is re-seeded and nothing is posted twice.
 
-On first start the new version:
+Only installs on the last Python release can move straight over. That is commit `ab2a958`, the one with digests, alerts, filters, templates, OPML and two-factor sign-in. An older data folder is refused on start with a message saying so, and nothing in it is touched. To bring one up to date, run the Python version at commit `ab2a958` once, let it start and upgrade the folder, stop it, then switch.
 
-- Upgrades `config.json` to the current format (version 4). Legacy `webhook_url` and `webhook_urls` fields become `webhooks`, missing or duplicate feed ids are fixed, and every existing destination gets a service type. The original is kept as `config.json.pre-v4.bak`.
-- Upgrades `prss_state.db` to schema 3, which records when each source was last downloaded in full. Feeds that are running carry on without re-seeding.
-- Fixes `user.json` from the single-user era. The original is kept as `user.json.pre-v2.bak`.
-- Imports `sent_articles.yaml` and `feed_state.json` from very old versions and renames them to `*.migrated`.
-- Re-hashes each password with Werkzeug's current method the next time that person signs in.
+Docker and Portainer steps are in [Docker/README.md](Docker/README.md#moving-an-existing-install-over-from-the-python-version). Without Docker:
 
-The December 2026 restructure moved the code into `prss/` without changing the data format. The release after it, with digests, alerts, filters, templates, OPML and two-factor sign-in, moves `config.json` to version 5 and `prss_state.db` to schema 4 on start. Every feed gets alerts on with a 24-hour alert time, there is no alert destination until you add one, and nothing gets templates, filters or digests. Everything behaves as before until you change it.
+1. Stop and disable both Python services: `sudo systemctl disable --now hotofftheprss-web hotofftheprss-scheduler`.
+2. Back up the data folder. `cp -a` of the whole folder is enough.
+3. `git pull`, then build as in steps 2 and 3 above.
+4. Create the single `hotofftheprss.service` above with the same `WorkingDirectory` as the old units, and start it. The old venv can go.
 
-Rolling back works: rename any `*.migrated` files back and restore the newest `.pre-v*.bak` files. An older version started without them seeds every destination again, so it does not flood channels either.
+What changes on the switch:
+
+- Everyone is signed out once, since the session cookie format changed. Passwords and two-factor work as before.
+- A keyword filter written as a regular expression that uses lookahead, lookbehind or backreferences (`(?=`, `(?<!`, `\1`) does not work in Go. The log lists every such rule on start, and it is skipped until you rewrite it on the feed's edit page, which will not save it as is. Plain words and ordinary regular expressions are unaffected.
+- `config.json` and `user.json` are only rewritten if they need tidying, and the original is kept as `*.pre-go.bak` when they are.
+
+Rolling back works: stop the Go version and start the Python one at commit `ab2a958` on the same folder. The files stay in the format it expects.
 
 ## Using it
 
@@ -232,7 +224,7 @@ On a feed's edit page, under Keyword filters, put one rule per line.
 - **Only send articles matching**: when it has rules, an article must match at least one.
 - **Never send articles matching**: an article matching any of these is left out.
 
-A word or phrase matches whole words in the title and summary, ignoring case, so `linux` does not match "Linuxbrew". A rule between slashes is a regular expression: `/kernel \d+\.\d+/`. Left-out articles are marked as seen, so editing the rules later never posts them.
+A word or phrase matches whole words in the title and summary, ignoring case, so `linux` does not match "Linuxbrew". A rule between slashes is a regular expression in Go's syntax (no lookahead, lookbehind or backreferences): `/kernel \d+\.\d+/`. Left-out articles are marked as seen, so editing the rules later never posts them.
 
 ## Message templates
 
@@ -260,7 +252,7 @@ Settings, Two-factor sign-in, Set up. Scan the QR code with your authenticator a
 - Turning it on or off, or changing your password, signs out your other devices.
 - Lost your phone? Sign in with a recovery code. Each works once. Make new ones under Two-factor sign-in.
 - The Owner can remove anyone's two-factor sign-in from Settings, People. A Super Admin can for Admins. The person is signed out and can set it up again.
-- The Owner's own cannot be removed from the app, since nobody ranks above the Owner. If the Owner loses both the phone and the recovery codes, run this on the server: `docker exec -it hotofftheprss python3 -m prss.users.two_factor_reset_cli owner`, with the Owner's username at the end. Without Docker: `venv/bin/python -m prss.users.two_factor_reset_cli owner` from the project folder.
+- The Owner's own cannot be removed from the app, since nobody ranks above the Owner. If the Owner loses both the phone and the recovery codes, run this on the server: `docker exec -it hotofftheprss prss reset-2fa owner`, with the Owner's username at the end. Without Docker: `./prss reset-2fa owner` from the data folder, as the user the service runs as.
 
 User backups (`user.json`) hold the two-factor secrets. Treat them like the passwords they also hold.
 
@@ -301,7 +293,7 @@ If `user.json` becomes unreadable, sign-in and first-time setup are both blocked
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `PRSS_DATA_DIR` | project folder | Where data files live |
+| `PRSS_DATA_DIR` | current folder | Where data files live |
 | `PUID` / `PGID` | `1000` | Docker only. User and group the app runs as; `PUID=0` keeps root |
 | `PRSS_SECURE_COOKIES` | `0` | Set to `1` when served over HTTPS |
 | `PRSS_TRUST_PROXY` | `0` | Set to `1` only behind your own reverse proxy, so client addresses are read correctly |
@@ -309,8 +301,7 @@ If `user.json` becomes unreadable, sign-in and first-time setup are both blocked
 | `PRSS_MAX_POSTS_PER_CHECK` | `20` | Per destination. Beyond this the oldest new articles are skipped and logged, which guards against a feed that suddenly changes all its article ids |
 | `PRSS_USER_AGENT` | current Chrome | Default User-Agent for feed requests. The built-in one follows Chrome's release schedule by date, so it never needs a manual bump. A feed's own setting overrides it |
 | `PRSS_TELEGRAM_API` | `https://api.telegram.org` | Only for a self-hosted Telegram Bot API server |
-| `PRSS_BIND` | `[::]:5000 0.0.0.0:5000` | Where the web UI listens, space separated. IPv4 only when there is no IPv6 |
-| `PRSS_THREADS` | `8` | Web requests handled at the same time |
+| `PRSS_BIND` | `:5000` | Where the web UI listens, space or comma separated (`127.0.0.1:5000`, say). The default takes IPv6 and IPv4 |
 | `PRSS_KEEPALIVE` | `75` | Seconds an idle connection to the web UI stays open. Keep it above your reverse proxy's upstream keepalive (nginx: 60) |
 | `PRSS_ACCESS_LOG` | `1` | `0` stops the one-line-per-request log, which includes how long each request took |
 | `PRSS_DATA_PATH` | `/data/compose/hotofftheprss` | Docker Compose only. Host folder mounted as the data folder |
@@ -325,4 +316,4 @@ If `user.json` becomes unreadable, sign-in and first-time setup are both blocked
 - Pages, CSS, JS and status updates are gzip-compressed by the app itself. Proxies in front (Cloudflare, nginx) accept that as is; nothing needs changing there.
 - Anyone with an account can make the server fetch any address through Preview, Send test or a feed. Only give accounts to people you trust with that.
 
-Developers: `pip install pytest && python -m pytest tests` runs the test suite. It spins up a local feed and destination and checks the duplicate cases above, and upgrades a data folder written by the previous release (`tests/fixtures/previous_release`) to make sure nothing is reposted or lost. See `maintenance.md` for upkeep.
+Developers: `go test ./...` runs the test suite. It spins up a local feed and destination and checks the duplicate cases above, compares the feed parser against Python feedparser's output on a set of real-world feeds, and takes over a data folder written by the last Python release (`internal/migrate/testdata/python_release`) to make sure nothing is reposted or lost. See `maintenance.md` for upkeep.

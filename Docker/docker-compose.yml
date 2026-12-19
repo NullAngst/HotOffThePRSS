@@ -20,7 +20,7 @@ services:
     build:
       context: ..
       dockerfile: Docker/Dockerfile
-      # Fresh base image and packages on every deploy, so nothing goes stale.
+      # Fresh base images and Go modules on every deploy, so nothing goes stale.
       pull: true
       no_cache: true
     image: hotofftheprss:latest

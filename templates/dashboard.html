@@ -1,24 +1,23 @@
-{% extends "base.html" %}
-{% from "_icons.html" import status_glyph %}
-{% block title %}{{ 'Digests' if digests else 'Feeds' }}{% endblock %}
-{% block page_class %}page-wide{% endblock %}
-{% block content %}
-<div class="board" id="board" data-status-url="{{ url_for('api_status', board='digests' if digests else 'feeds') }}" data-reorder-url="{{ url_for('api_reorder') }}">
+{{define "title"}}{{if .D.digests}}Digests{{else}}Feeds{{end}}{{end}}
+{{define "page_class"}}page-wide{{end}}
+{{define "content"}}
+{{- $digests := .D.digests -}}
+<div class="board" id="board" data-status-url="/api/status?board={{.D.board}}" data-reorder-url="/api/reorder">
   <section class="feeds-panel" aria-labelledby="feeds-title">
     <div class="board-head">
       <div class="board-title">
-        <h1 id="feeds-title">{{ 'Digests' if digests else 'Feeds' }}</h1>
-        {% if digests %}<a class="btn btn-primary" href="{{ url_for('add_feed', mode='digest') }}">Add digest</a>{% endif %}
-        {% if feeds %}<a class="btn" href="{{ url_for('bulk_edit') }}">Edit all</a>{% endif %}
-        {% if not digests %}<a class="btn btn-quiet" href="{{ url_for('opml_page') }}">Import or export</a>{% endif %}
+        <h1 id="feeds-title">{{if $digests}}Digests{{else}}Feeds{{end}}</h1>
+        {{if $digests}}<a class="btn btn-primary" href="/add?mode=digest">Add digest</a>{{end}}
+        {{if .D.feeds}}<a class="btn" href="/feeds/bulk">Edit all</a>{{end}}
+        {{if not $digests}}<a class="btn btn-quiet" href="/feeds/opml">Import or export</a>{{end}}
       </div>
-      {% if feeds %}
+      {{if .D.feeds}}
       <div class="board-tools">
         <div class="filters" role="group" aria-label="Show">
-          <button type="button" class="chip" data-filter="all" aria-pressed="true">All <b data-count="all">{{ counts.all }}</b></button>
-          <button type="button" class="chip" data-filter="ok" aria-pressed="false">Healthy <b data-count="ok">{{ counts.ok }}</b></button>
-          <button type="button" class="chip chip-attn" data-filter="attention" aria-pressed="false">Needs attention <b data-count="attention">{{ counts.attention }}</b></button>
-          <button type="button" class="chip" data-filter="paused" aria-pressed="false">Paused <b data-count="paused">{{ counts.paused }}</b></button>
+          <button type="button" class="chip" data-filter="all" aria-pressed="true">All <b data-count="all">{{.D.counts.All}}</b></button>
+          <button type="button" class="chip" data-filter="ok" aria-pressed="false">Healthy <b data-count="ok">{{.D.counts.OK}}</b></button>
+          <button type="button" class="chip chip-attn" data-filter="attention" aria-pressed="false">Needs attention <b data-count="attention">{{.D.counts.Attention}}</b></button>
+          <button type="button" class="chip" data-filter="paused" aria-pressed="false">Paused <b data-count="paused">{{.D.counts.Paused}}</b></button>
         </div>
         <div class="tool-row">
           <label class="search">
@@ -59,167 +58,167 @@
           </button>
         </div>
       </div>
-      {% endif %}
+      {{end}}
     </div>
 
-    {% if feeds %}
+    {{if .D.feeds}}
     <div class="feed-cols" aria-hidden="true">
       <span></span><span>Status</span><span>Feed</span><span>Sends to</span><span>Checked</span><span>Last delivery</span><span></span>
     </div>
     <div class="feed-list" id="feed-list">
-      {% for f in feeds %}
-      <article class="feed" data-id="{{ f.id }}" data-status="{{ f.status }}" data-attention="{{ 'true' if f.attention else 'false' }}"
-               data-active="{{ 'true' if f.active else 'false' }}" data-name="{{ f.name|lower }}" data-url="{{ f.search_urls }}"
-               data-post="{{ f.last_post_time or 0 }}" data-order="{{ loop.index0 }}" aria-label="{{ f.name }}">
+      {{range $f := .D.feeds}}
+      <article class="feed" data-id="{{$f.ID}}" data-status="{{$f.Status}}" data-attention="{{if $f.Attention}}true{{else}}false{{end}}"
+               data-active="{{if $f.Active}}true{{else}}false{{end}}" data-name="{{lower $f.Name}}" data-url="{{$f.SearchURLs}}"
+               data-post="{{with ts $f.LastPostTime}}{{.}}{{else}}0{{end}}" data-order="{{$f.Order}}" aria-label="{{$f.Name}}">
         <div class="feed-row">
-          <button type="button" class="drag" aria-label="Reorder {{ f.name }}. Use arrow keys to move." title="Drag to reorder">
+          <button type="button" class="drag" aria-label="Reorder {{$f.Name}}. Use arrow keys to move." title="Drag to reorder">
             <svg viewBox="0 0 12 20" aria-hidden="true"><circle cx="3" cy="4" r="1.4"/><circle cx="9" cy="4" r="1.4"/><circle cx="3" cy="10" r="1.4"/><circle cx="9" cy="10" r="1.4"/><circle cx="3" cy="16" r="1.4"/><circle cx="9" cy="16" r="1.4"/></svg>
           </button>
           <div class="c-status">
-            <span class="status" data-status="{{ f.status }}">{{ status_glyph(f.status) }}<span class="status-label" data-field="label">{{ f.label }}</span></span>
+            <span class="status" data-status="{{$f.Status}}">{{template "status_glyph" $f.Status}}<span class="status-label" data-field="label">{{$f.Label}}</span></span>
           </div>
           <div class="c-name">
-            <a class="feed-name" href="{{ url_for('edit_feed', feed_id=f.id) }}">{{ f.name }}</a>
-            <span class="feed-host">{{ f.host }}{% if f.sources|length > 1 %} <span class="tag">{{ f.sources|length }} sources</span>{% endif %}</span>
+            <a class="feed-name" href="/edit/{{$f.ID}}">{{$f.Name}}</a>
+            <span class="feed-host">{{$f.Host}}{{if gt (len $f.Sources) 1}} <span class="tag">{{len $f.Sources}} sources</span>{{end}}</span>
           </div>
           <div class="c-dest">
-            {% if f.hooks %}
-              <span class="dest-count">{{ f.hooks|length }} destination{{ '' if f.hooks|length == 1 else 's' }}</span>
-              <span class="dest-names">{{ f.hooks|map(attribute='label')|select|join(', ') or 'Unlabeled' }}</span>
-            {% else %}<span class="muted">No destinations</span>{% endif %}
+            {{if $f.Hooks}}
+              <span class="dest-count">{{plural (len $f.Hooks) "destination"}}</span>
+              <span class="dest-names">{{$f.HookNames}}</span>
+            {{else}}<span class="muted">No destinations</span>{{end}}
           </div>
           <div class="c-check">
-            <time data-field="last_checked" data-ts="{{ f.last_checked or '' }}" datetime="{{ f.last_checked|iso }}">{{ f.last_checked|ago }}</time>
-            <small>{{ f.interval_text }}</small>
+            <time data-field="last_checked" data-ts="{{ts $f.LastChecked}}" datetime="{{iso $f.LastChecked}}">{{ago $f.LastChecked}}</time>
+            <small>{{$f.IntervalText}}</small>
           </div>
           <div class="c-post">
-            <span class="post-status{{ ' is-bad' if f.delivery_failing }}" data-field="last_post_status">{{ f.last_post_status or 'Nothing posted yet' }}</span>
-            {% if f.digest %}
-            <small class="digest-next">{% if f.digest_next %}Next <time data-field="digest_next" data-future="1" data-ts="{{ f.digest_next }}" datetime="{{ f.digest_next|iso }}">{{ f.digest_next|ago(true) }}</time>{% else %}Starts at the first check{% endif %}</small>
-            {% else %}
-            <time data-field="last_post_time" data-ts="{{ f.last_post_time or '' }}" datetime="{{ f.last_post_time|iso }}">{{ f.last_post_time|ago if f.last_post_time else '' }}</time>
-            {% endif %}
+            <span class="post-status{{if $f.DeliveryFailing}} is-bad{{end}}" data-field="last_post_status">{{with text $f.LastPostStatus}}{{.}}{{else}}Nothing posted yet{{end}}</span>
+            {{if $f.Digest}}
+            <small class="digest-next">{{if $f.DigestNext}}Next <time data-field="digest_next" data-future="1" data-ts="{{ts $f.DigestNext}}" datetime="{{iso $f.DigestNext}}">{{agoIn $f.DigestNext}}</time>{{else}}Starts at the first check{{end}}</small>
+            {{else}}
+            <time data-field="last_post_time" data-ts="{{ts $f.LastPostTime}}" datetime="{{iso $f.LastPostTime}}">{{if $f.LastPostTime}}{{ago $f.LastPostTime}}{{end}}</time>
+            {{end}}
           </div>
           <div class="c-actions">
-            {% if f.digest %}
-            <form method="post" action="{{ url_for('send_digest_now', feed_id=f.id) }}" class="js-check">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-              <button type="submit" class="icon-btn" title="Send digest now" aria-label="Send the {{ f.name }} digest now">
+            {{if $f.Digest}}
+            <form method="post" action="/feeds/{{$f.ID}}/send-digest" class="js-check">
+              <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+              <button type="submit" class="icon-btn" title="Send digest now" aria-label="Send the {{$f.Name}} digest now">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-4 16-4-7z"/><path d="m12 13 8-9"/></svg>
               </button>
             </form>
-            {% endif %}
-            <form method="post" action="{{ url_for('force_check_feed', feed_id=f.id) }}" class="js-check">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-              <button type="submit" class="icon-btn" title="Check now" aria-label="Check {{ f.name }} now">
+            {{end}}
+            <form method="post" action="/force_check/{{$f.ID}}" class="js-check">
+              <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+              <button type="submit" class="icon-btn" title="Check now" aria-label="Check {{$f.Name}} now">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
               </button>
             </form>
-            <form method="post" action="{{ url_for('toggle_pause_feed', feed_id=f.id) }}">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-              <button type="submit" class="icon-btn" title="{{ 'Resume' if not f.active else 'Pause' }}" aria-label="{{ 'Resume' if not f.active else 'Pause' }} {{ f.name }}">
-                {% if f.active %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
-                {% else %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>{% endif %}
+            <form method="post" action="/toggle_pause/{{$f.ID}}">
+              <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+              <button type="submit" class="icon-btn" title="{{if $f.Active}}Pause{{else}}Resume{{end}}" aria-label="{{if $f.Active}}Pause{{else}}Resume{{end}} {{$f.Name}}">
+                {{if $f.Active}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
+                {{else}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>{{end}}
               </button>
             </form>
-            <button type="button" class="icon-btn expand" aria-expanded="false" aria-controls="detail-{{ f.id }}" aria-label="Details for {{ f.name }}">
+            <button type="button" class="icon-btn expand" aria-expanded="false" aria-controls="detail-{{$f.ID}}" aria-label="Details for {{$f.Name}}">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </button>
           </div>
         </div>
-        <div class="feed-detail" id="detail-{{ f.id }}" hidden>
+        <div class="feed-detail" id="detail-{{$f.ID}}" hidden>
           <div class="detail-grid">
             <div class="detail-block">
-              {% if f.sources|length == 1 %}
+              {{if eq (len $f.Sources) 1}}
               <h3>Feed address</h3>
-              <p class="mono selectable">{{ f.url }}</p>
-              {% else %}
-              <h3>Sources ({{ f.sources|length }})</h3>
+              <p class="mono selectable">{{$f.URL}}</p>
+              {{else}}
+              <h3>Sources ({{len $f.Sources}})</h3>
               <ul class="source-list">
-                {% for src in f.sources %}
-                <li class="{{ 'is-bad' if src.error }}">
-                  <p class="mono selectable">{{ src.url }}</p>
-                  {% if src.error %}<p class="source-status bad">{{ src.error }}{% if src.failures > 1 %} ({{ src.failures }} times in a row){% endif %}{% if src.last_success %}. Last worked <time data-ts="{{ src.last_success }}" datetime="{{ src.last_success|iso }}">{{ src.last_success|ago }}</time>{% endif %}</p>
-                  {% elif src.checked %}<p class="source-status ok">Working</p>
-                  {% else %}<p class="source-status muted">Not checked yet</p>{% endif %}
+                {{range $f.Sources}}
+                <li class="{{if .Error}}is-bad{{end}}">
+                  <p class="mono selectable">{{.URL}}</p>
+                  {{if .Error}}<p class="source-status bad">{{.Error}}{{if gt .Failures 1}} ({{.Failures}} times in a row){{end}}{{if .LastSuccess}}. Last worked <time data-ts="{{ts .LastSuccess}}" datetime="{{iso .LastSuccess}}">{{ago .LastSuccess}}</time>{{end}}</p>
+                  {{else if .Checked}}<p class="source-status ok">Working</p>
+                  {{else}}<p class="source-status muted">Not checked yet</p>{{end}}
                 </li>
-                {% endfor %}
+                {{end}}
               </ul>
-              {% endif %}
-              {% if f.cookies %}<p class="muted"><span class="tag">cookies</span> Fetched with saved cookies.</p>{% endif %}
-              {% if f.digest_text %}<p class="muted"><span class="tag">digest</span> {{ f.digest_text }}. <span data-field="digest_waiting">{{ f.digest_waiting }}</span> waiting.</p>{% endif %}
-              {% if f.filtered %}<p class="muted"><span class="tag">filters</span> Only articles matching its keyword filters are sent.</p>{% endif %}
-              <p class="muted"><span class="tag">alerts</span> {% if f.alert_enabled %}After {{ f.alert_after|duration }} of problems.{% else %}Off for this {{ 'digest' if f.digest else 'feed' }}.{% endif %}</p>
-              {% for src in f.sources if src.redirected_to %}
+              {{end}}
+              {{if $f.Cookies}}<p class="muted"><span class="tag">cookies</span> Fetched with saved cookies.</p>{{end}}
+              {{if $f.DigestText}}<p class="muted"><span class="tag">digest</span> {{$f.DigestText}}. <span data-field="digest_waiting">{{$f.DigestWaiting}}</span> waiting.</p>{{end}}
+              {{if $f.Filtered}}<p class="muted"><span class="tag">filters</span> Only articles matching its keyword filters are sent.</p>{{end}}
+              <p class="muted"><span class="tag">alerts</span> {{if $f.AlertEnabled}}After {{duration $f.AlertAfter}} of problems.{{else}}Off for this {{if $f.Digest}}digest{{else}}feed{{end}}.{{end}}</p>
+              {{range $src := $f.Sources}}{{if $src.RedirectedTo}}
               <div class="callout callout-warn">
-                <p>{% if f.sources|length == 1 %}This feed{% else %}<span class="mono">{{ src.url }}</span>{% endif %} now answers from a different address. Updating it avoids an extra request on every check and keeps working if the old address stops redirecting.</p>
-                <p class="mono selectable">{{ src.redirected_to }}</p>
-                <form method="post" action="{{ url_for('adopt_redirect', feed_id=f.id) }}">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                  <input type="hidden" name="source" value="{{ src.url }}">
+                <p>{{if eq (len $f.Sources) 1}}This feed{{else}}<span class="mono">{{$src.URL}}</span>{{end}} now answers from a different address. Updating it avoids an extra request on every check and keeps working if the old address stops redirecting.</p>
+                <p class="mono selectable">{{$src.RedirectedTo}}</p>
+                <form method="post" action="/feeds/{{$f.ID}}/adopt-redirect">
+                  <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+                  <input type="hidden" name="source" value="{{$src.URL}}">
                   <button type="submit" class="btn btn-sm">Use the new address</button>
                 </form>
               </div>
-              {% endfor %}
-              {% if f.error and f.sources|length == 1 %}
-              <div class="callout callout-bad"><p><strong>Last check failed:</strong> {{ f.error }}{% if f.failures > 1 %} ({{ f.failures }} times in a row){% endif %}.
-                {% if f.last_success %}Last successful check <time data-ts="{{ f.last_success }}" datetime="{{ f.last_success|iso }}">{{ f.last_success|ago }}</time>.{% endif %}</p></div>
-              {% endif %}
+              {{end}}{{end}}
+              {{if and $f.Error (eq (len $f.Sources) 1)}}
+              <div class="callout callout-bad"><p><strong>Last check failed:</strong> {{text $f.Error}}{{if gt $f.Failures 1}} ({{$f.Failures}} times in a row){{end}}.
+                {{if $f.LastSuccess}}Last successful check <time data-ts="{{ts $f.LastSuccess}}" datetime="{{iso $f.LastSuccess}}">{{ago $f.LastSuccess}}</time>.{{end}}</p></div>
+              {{end}}
             </div>
             <div class="detail-block">
               <h3>Destinations</h3>
-              {% if f.hooks %}
+              {{if $f.Hooks}}
               <ul class="dest-list">
-                {% for h in f.hooks %}<li><span><span class="tag">{{ h.type }}</span>{{ h.label or 'Unlabeled' }}{% if h.template %} <small class="muted">(template)</small>{% endif %}</span><code>{{ h.masked }}</code></li>{% endfor %}
+                {{range $f.Hooks}}<li><span><span class="tag">{{.Type}}</span>{{with .Label}}{{.}}{{else}}Unlabeled{{end}}{{if .Template}} <small class="muted">(template)</small>{{end}}</span><code>{{.Masked}}</code></li>{{end}}
               </ul>
-              {% else %}<p class="muted">This feed has nowhere to post. Edit it to add a destination.</p>{% endif %}
+              {{else}}<p class="muted">This feed has nowhere to post. Edit it to add a destination.</p>{{end}}
             </div>
           </div>
           <div class="detail-foot">
-            <span class="muted">Checked {{ f.interval_text }}{% if f.next_check %}, next <time data-ts="{{ f.next_check }}" data-future="1" datetime="{{ f.next_check|iso }}">{{ f.next_check|ago(true) }}</time>{% endif %}.</span>
+            <span class="muted">Checked {{$f.IntervalText}}{{if $f.NextCheck}}, next <time data-ts="{{ts $f.NextCheck}}" data-future="1" datetime="{{iso $f.NextCheck}}">{{agoIn $f.NextCheck}}</time>{{end}}.</span>
             <span class="spacer"></span>
-            <a class="btn btn-sm" href="{{ url_for('edit_feed', feed_id=f.id) }}">Edit</a>
-            <form method="post" action="{{ url_for('delete_feed', feed_id=f.id) }}" data-confirm="Delete {{ f.name }}? Its destinations stop receiving articles immediately.">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <a class="btn btn-sm" href="/edit/{{$f.ID}}">Edit</a>
+            <form method="post" action="/delete/{{$f.ID}}" data-confirm="Delete {{$f.Name}}? Its destinations stop receiving articles immediately.">
+              <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
               <button type="submit" class="btn btn-sm btn-danger">Delete</button>
             </form>
           </div>
         </div>
       </article>
-      {% endfor %}
+      {{end}}
     </div>
     <p class="empty-filter" id="empty-filter" hidden>No feeds match. <button type="button" class="linklike" id="clear-filters">Show all feeds</button></p>
-    {% else %}
+    {{else}}
     <div class="empty">
-      {% if digests %}
+      {{if $digests}}
       <h2>No digests yet</h2>
       <p>A digest collects a busy feed's new articles and sends them as one list of headlines every few hours or once a day, instead of one message per article.</p>
-      <a class="btn btn-primary" href="{{ url_for('add_feed', mode='digest') }}">Add your first digest</a>
-      {% else %}
+      <a class="btn btn-primary" href="/add?mode=digest">Add your first digest</a>
+      {{else}}
       <h2>No feeds yet</h2>
       <p>Add an RSS or Atom feed and choose where it should post: Discord, Slack, Matrix, Telegram and more. Articles already in the feed are skipped; only new ones are posted.</p>
-      <a class="btn btn-primary" href="{{ url_for('add_feed') }}">Add your first feed</a>
-      <a class="btn" href="{{ url_for('opml_page') }}">Import from OPML</a>
-      {% endif %}
+      <a class="btn btn-primary" href="/add">Add your first feed</a>
+      <a class="btn" href="/feeds/opml">Import from OPML</a>
+      {{end}}
     </div>
-    {% endif %}
+    {{end}}
   </section>
 
   <aside class="log-panel" aria-labelledby="log-title">
     <h2 id="log-title">Recent deliveries</h2>
-    <ol class="log" id="delivery-log" data-last-id="{{ deliveries[0].id if deliveries else 0 }}">
-      {% for d in deliveries %}
-      <li class="log-item{{ '' if d.ok else ' is-bad' }}">
-        <time data-ts="{{ d.ts }}" datetime="{{ d.ts|iso }}">{{ d.ts|ago }}</time>
+    <ol class="log" id="delivery-log" data-last-id="{{.D.lastDelivery}}">
+      {{range .D.deliveries}}
+      <li class="log-item{{if eq .OK 0}} is-bad{{end}}">
+        <time data-ts="{{ts .TS}}" datetime="{{iso .TS}}">{{ago .TS}}</time>
         <div class="log-body">
-          {% if d.link %}<a href="{{ d.link }}" rel="noopener noreferrer" target="_blank">{{ d.title }}</a>{% else %}<span class="log-title">{{ d.title }}</span>{% endif %}
-          <small>{{ d.feed_name }} to {{ d.webhook_label }}{% if not d.ok %}: {{ d.status }}{% endif %}</small>
+          {{if text .Link}}<a href="{{text .Link}}" rel="noopener noreferrer" target="_blank">{{text .Title}}</a>{{else}}<span class="log-title">{{text .Title}}</span>{{end}}
+          <small>{{text .FeedName}} to {{text .WebhookLabel}}{{if eq .OK 0}}: {{text .Status}}{{end}}</small>
         </div>
       </li>
-      {% else %}
+      {{else}}
       <li class="log-empty">Posts appear here as the scheduler sends them.</li>
-      {% endfor %}
+      {{end}}
     </ol>
   </aside>
 </div>
-{% endblock %}
+{{end}}

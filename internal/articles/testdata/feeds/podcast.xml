@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel><title>Podcast</title>
+<item><title>Episode 12</title><enclosure url="https://pod.example/12.mp3" length="123" type="audio/mpeg"/>
+<guid>https://pod.example/12</guid><pubDate>Thu, 17 Dec 2026 05:00:00 PST</pubDate><itunes:subtitle>Short subtitle</itunes:subtitle>
+<itunes:image href="https://pod.example/12.jpg"/></item>
+<item><title>Episode 13</title><enclosure url="https://pod.example/13.jpg" type="image/jpeg"/><guid>https://pod.example/13</guid>
+<itunes:summary>Summary wins</itunes:summary><itunes:subtitle>Not this</itunes:subtitle></item></channel></rss>

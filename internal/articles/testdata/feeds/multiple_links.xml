@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Links</title>
+<item><title>Two links</title><link>https://first.example/</link><link>https://second.example/</link></item>
+<item><title>Atom alternate in RSS</title><atom:link rel="alternate" href="https://alt.example/1"/><link>https://plain.example/1</link></item>
+<item><title>Empty guid</title><guid></guid><link>https://empty-guid.example/</link></item>
+</channel></rss>
