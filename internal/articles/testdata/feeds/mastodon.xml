@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:webfeeds="http://webfeeds.org/rss/1.0" xmlns:media="http://search.yahoo.com/mrss/"><channel><title>Someone</title>
+<item><guid isPermaLink="true">https://mastodon.example/@someone/111</guid><link>https://mastodon.example/@someone/111</link>
+<pubDate>Sat, 19 Dec 2026 14:00:00 +0000</pubDate><description>&lt;p&gt;A toot with &lt;a href="https://x.example"&gt;a link&lt;/a&gt; and #hashtag&lt;/p&gt;</description>
+<media:content url="https://files.mastodon.example/a.png" type="image/png" fileSize="1000" medium="image"/></item></channel></rss>

@@ -1,0 +1,571 @@
+{
+ "atom10_full.xml": {
+  "content_type": "application/atom+xml",
+  "entries": [
+   {
+    "aid": "tag:example.org,2026:1",
+    "aliases": [
+     "~tp:639faea4e3f0a7d6ff1bb557"
+    ],
+    "image": "https://example.org/1.png",
+    "link": "https://example.org/1",
+    "published": 1797669000,
+    "summary": "Summary & more",
+    "title": "Atom entry"
+   },
+   {
+    "aid": "urn:uuid:60a76c80-d399-11d9-b93C-0003939e0af6",
+    "aliases": [
+     "~tp:38aedeab4de8523e1ed2197e"
+    ],
+    "image": "",
+    "link": "",
+    "published": 1797589800,
+    "summary": "Only content",
+    "title": "XHTML title"
+   }
+  ],
+  "is_feed": true,
+  "title": "Atom Example"
+ },
+ "atom_xml_base.xml": {
+  "content_type": "application/atom+xml",
+  "entries": [
+   {
+    "aid": "urn:x:1",
+    "aliases": [
+     "~tp:97d83bb087a299e5d7357b89"
+    ],
+    "image": "",
+    "link": "https://base.example/blog/posts/1.html",
+    "published": 1797638400,
+    "summary": "",
+    "title": "Relative link"
+   },
+   {
+    "aid": "https://base.example/other/2.html",
+    "aliases": [
+     "~tp:2d8e22c5b57d9848043b5509",
+     "~lt:2e48ecee652df0baf399bf73"
+    ],
+    "image": "",
+    "link": "https://base.example/other/2.html",
+    "published": 1797638401,
+    "summary": "",
+    "title": "No id"
+   }
+  ],
+  "is_feed": true,
+  "title": "Base"
+ },
+ "bom_utf8.xml": {
+  "content_type": "application/xml",
+  "entries": [
+   {
+    "aid": "b1",
+    "aliases": [],
+    "image": "",
+    "link": "",
+    "published": 0,
+    "summary": "",
+    "title": "Über BOM"
+   }
+  ],
+  "is_feed": true,
+  "title": "BOM"
+ },
+ "control_chars.xml": {
+  "content_type": "application/rss+xml",
+  "entries": [
+   {
+    "aid": "c1",
+    "aliases": [],
+    "image": "",
+    "link": "",
+    "published": 0,
+    "summary": "",
+    "title": "Bad char\u0001s"
+   }
+  ],
+  "is_feed": true,
+  "title": "C"
+ },
+ "cp1252_declared.xml": {
+  "content_type": "application/xml",
+  "entries": [
+   {
+    "aid": "https://cp.example/1",
+    "aliases": [
+     "~lt:ad3a57938f1e525a3c6b71d8"
+    ],
+    "image": "",
+    "link": "https://cp.example/1",
+    "published": 0,
+    "summary": "",
+    "title": "“Smart” quotes – dash €5"
+   }
+  ],
+  "is_feed": true,
+  "title": "Quotes"
+ },
+ "github_releases.xml": {
+  "content_type": "application/atom+xml; charset=utf-8",
+  "entries": [
+   {
+    "aid": "tag:github.com,2008:Repository/1/v1.6.0",
+    "aliases": [
+     "~tp:225f9f41b4985187bcd7bb3e"
+    ],
+    "image": "https://avatars.githubusercontent.com/u/1?s=60&v=4",
+    "link": "https://github.com/owner/repo/releases/tag/v1.6.0",
+    "published": 1797692400,
+    "summary": "Changes Thing",
+    "title": "v1.6.0"
+   }
+  ],
+  "is_feed": true,
+  "title": "Release notes from repo"
+ },
+ "html_entities.xml": {
+  "content_type": "application/rss+xml",
+  "entries": [
+   {
+    "aid": "https://ent.example/1?a=1&b=2",
+    "aliases": [
+     "~lt:75a0d8c2e5b62ce938ba0fb1"
+    ],
+    "image": "",
+    "link": "https://ent.example/1?a=1&b=2",
+    "published": 0,
+    "summary": "A B ©",
+    "title": "Café — menu 2026"
+   }
+  ],
+  "is_feed": true,
+  "title": "Entities here"
+ },
+ "latin1_declared.xml": {
+  "content_type": "text/xml",
+  "entries": [
+   {
+    "aid": "l1",
+    "aliases": [],
+    "image": "",
+    "link": "https://latin.example/1",
+    "published": 0,
+    "summary": "Grüße",
+    "title": "Résumé naïve"
+   }
+  ],
+  "is_feed": true,
+  "title": "Café"
+ },
+ "mastodon.xml": {
+  "content_type": "application/rss+xml; charset=utf-8",
+  "entries": [
+   {
+    "aid": "https://mastodon.example/@someone/111",
+    "aliases": [],
+    "image": "https://files.mastodon.example/a.png",
+    "link": "https://mastodon.example/@someone/111",
+    "published": 1797688800,
+    "summary": "A toot with a link and #hashtag",
+    "title": "Untitled article"
+   }
+  ],
+  "is_feed": true,
+  "title": "Someone"
+ },
+ "mojibake.xml": {
+  "content_type": "application/rss+xml; charset=utf-8",
+  "entries": [
+   {
+    "aid": "m1",
+    "aliases": [],
+    "image": "",
+    "link": "",
+    "published": 0,
+    "summary": "",
+    "title": "Café already double"
+   }
+  ],
+  "is_feed": true,
+  "title": "M"
+ },
+ "multiple_links.xml": {
+  "content_type": "application/rss+xml",
+  "entries": [
+   {
+    "aid": "https://second.example/",
+    "aliases": [
+     "~lt:b22ab56b6df411b69823ac6c"
+    ],
+    "image": "",
+    "link": "https://second.example/",
+    "published": 0,
+    "summary": "",
+    "title": "Two links"
+   },
+   {
+    "aid": "https://plain.example/1",
+    "aliases": [
+     "~lt:a805f2af93f3de60127fff93"
+    ],
+    "image": "",
+    "link": "https://plain.example/1",
+    "published": 0,
+    "summary": "",
+    "title": "Atom alternate in RSS"
+   },
+   {
+    "aid": "https://empty-guid.example/",
+    "aliases": [
+     "~lt:b16031406d0baf8e9c69e396"
+    ],
+    "image": "",
+    "link": "https://empty-guid.example/",
+    "published": 0,
+    "summary": "",
+    "title": "Empty guid"
+   }
+  ],
+  "is_feed": true,
+  "title": "Links"
+ },
+ "not_a_feed.html": {
+  "content_type": "text/html; charset=utf-8",
+  "entries": [],
+  "is_feed": false,
+  "title": ""
+ },
+ "odd_dates.xml": {
+  "content_type": "application/rss+xml",
+  "entries": [
+   {
+    "aid": "d1",
+    "aliases": [
+     "~tp:91c4b9c3cf3a55490d5a3dd6"
+    ],
+    "image": "",
+    "link": "",
+    "published": 1797674400,
+    "summary": "",
+    "title": "Space separated"
+   },
+   {
+    "aid": "d2",
+    "aliases": [
+     "~tp:3be45adc0fd4ff59bb80b624"
+    ],
+    "image": "",
+    "link": "",
+    "published": 1797692400,
+    "summary": "",
+    "title": "No weekday EST"
+   },
+   {
+    "aid": "d3",
+    "aliases": [
+     "~tp:15c0bb0cbcf96a78842517fb"
+    ],
+    "image": "",
+    "link": "",
+    "published": 1797674400,
+    "summary": "",
+    "title": "Two digit year"
+   },
+   {
+    "aid": "d4",
+    "aliases": [
+     "~tp:bbef8afb191233b41205bbc6"
+    ],
+    "image": "",
+    "link": "",
+    "published": 1797654600,
+    "summary": "",
+    "title": "Fraction and offset"
+   },
+   {
+    "aid": "d5",
+    "aliases": [
+     "~tp:7e48504be180c868401318ed"
+    ],
+    "image": "",
+    "link": "",
+    "published": 1797674400,
+    "summary": "",
+    "title": "Asctime"
+   },
+   {
+    "aid": "d6",
+    "aliases": [
+     "~tp:5c2de8af5761213f8c6e7324"
+    ],
+    "image": "",
+    "link": "",
+    "published": 1797667200,
+    "summary": "",
+    "title": "GMT offset"
+   },
+   {
+    "aid": "d7",
+    "aliases": [],
+    "image": "",
+    "link": "",
+    "published": 0,
+    "summary": "",
+    "title": "Garbage"
+   },
+   {
+    "aid": "d8",
+    "aliases": [
+     "~tp:b9063a6f7bcefde385a73fdd"
+    ],
+    "image": "",
+    "link": "",
+    "published": 1797670800,
+    "summary": "",
+    "title": "Day month swapped"
+   }
+  ],
+  "is_feed": true,
+  "title": "Dates"
+ },
+ "podcast.xml": {
+  "content_type": "application/rss+xml",
+  "entries": [
+   {
+    "aid": "https://pod.example/12",
+    "aliases": [
+     "~tp:be646ab0d2a781cb7e629f18"
+    ],
+    "image": "",
+    "link": "https://pod.example/12",
+    "published": 1797512400,
+    "summary": "Short subtitle",
+    "title": "Episode 12"
+   },
+   {
+    "aid": "https://pod.example/13",
+    "aliases": [],
+    "image": "https://pod.example/13.jpg",
+    "link": "https://pod.example/13",
+    "published": 0,
+    "summary": "Summary wins",
+    "title": "Episode 13"
+   }
+  ],
+  "is_feed": true,
+  "title": "Podcast"
+ },
+ "rdf_rss10.xml": {
+  "content_type": "application/rdf+xml",
+  "entries": [
+   {
+    "aid": "https://rdf.example/item/1",
+    "aliases": [
+     "~tp:f85572ec34d5f9ac069538f8"
+    ],
+    "image": "",
+    "link": "https://rdf.example/item/1",
+    "published": 1797663600,
+    "summary": "",
+    "title": "RDF one"
+   },
+   {
+    "aid": "https://rdf.example/item/2",
+    "aliases": [],
+    "image": "",
+    "link": "https://rdf.example/item/2?x=1",
+    "published": 0,
+    "summary": "Plain < text",
+    "title": "RDF two"
+   }
+  ],
+  "is_feed": true,
+  "title": "RDF"
+ },
+ "reddit.xml": {
+  "content_type": "application/atom+xml; charset=UTF-8",
+  "entries": [
+   {
+    "aid": "t3_1abcde",
+    "aliases": [
+     "~tp:d68199e62584b74afaca0518"
+    ],
+    "image": "https://b.thumbs.redditmedia.com/x.jpg",
+    "link": "https://www.reddit.com/r/linux/comments/1abcde/a_post/",
+    "published": 1797681480,
+    "summary": "Text post submitted by /u/someone",
+    "title": "A post about [Linux] *things*"
+   }
+  ],
+  "is_feed": true,
+  "title": "linux"
+ },
+ "rss2_guid_not_permalink.xml": {
+  "content_type": "application/rss+xml",
+  "entries": [
+   {
+    "aid": "post-1",
+    "aliases": [
+     "~tp:ccfb3aaf9b1c6082cb31254c"
+    ],
+    "image": "https://news.example/t/1.jpg",
+    "link": "https://news.example/a/1",
+    "published": 1797674400,
+    "summary": "Hello world",
+    "title": "First & foremost"
+   },
+   {
+    "aid": "post-2",
+    "aliases": [
+     "~tp:17dfa7ad5fc9588997a62755"
+    ],
+    "image": "",
+    "link": "https://news.example/a/2",
+    "published": 1797670800,
+    "summary": "",
+    "title": "Second"
+   }
+  ],
+  "is_feed": true,
+  "title": "Example News"
+ },
+ "rss2_guid_permalink.xml": {
+  "content_type": "application/rss+xml",
+  "entries": [
+   {
+    "aid": "https://blog.example/p/1",
+    "aliases": [
+     "~tp:41630e672ffde4c25c236b8e"
+    ],
+    "image": "",
+    "link": "https://blog.example/p/1",
+    "published": 1797651000,
+    "summary": "",
+    "title": "Permalink guid"
+   },
+   {
+    "aid": "https://blog.example/p/2",
+    "aliases": [],
+    "image": "",
+    "link": "https://blog.example/p/2?from=rss",
+    "published": 0,
+    "summary": "",
+    "title": "Both"
+   }
+  ],
+  "is_feed": true,
+  "title": "Blog"
+ },
+ "rss2_no_guid_tracking.xml": {
+  "content_type": "text/xml",
+  "entries": [
+   {
+    "aid": "https://www.site.example/story/?utm_source=rss&utm_medium=feed&id=7",
+    "aliases": [
+     "~tp:d946eb4677fce5c6318130d3",
+     "~lt:849f8e8d70ee46c49b502a54"
+    ],
+    "image": "",
+    "link": "https://www.site.example/story/?utm_source=rss&utm_medium=feed&id=7",
+    "published": 1797668100,
+    "summary": "",
+    "title": "Story with tracking"
+   },
+   {
+    "aid": "http://site.example:8080/x/y/",
+    "aliases": [
+     "~lt:732739e55d30265ac239485d"
+    ],
+    "image": "",
+    "link": "http://site.example:8080/x/y/",
+    "published": 0,
+    "summary": "",
+    "title": "Undated story"
+   },
+   {
+    "aid": "title:Title only",
+    "aliases": [],
+    "image": "",
+    "link": "",
+    "published": 0,
+    "summary": "",
+    "title": "Title only"
+   }
+  ],
+  "is_feed": true,
+  "title": "T"
+ },
+ "utf16.xml": {
+  "content_type": "application/xml",
+  "entries": [
+   {
+    "aid": "u1",
+    "aliases": [],
+    "image": "",
+    "link": "",
+    "published": 0,
+    "summary": "",
+    "title": "日本語 title"
+   }
+  ],
+  "is_feed": true,
+  "title": "UTF16"
+ },
+ "wordpress.xml": {
+  "content_type": "application/rss+xml; charset=UTF-8",
+  "entries": [
+   {
+    "aid": "https://wp.example/?p=1",
+    "aliases": [
+     "~tp:f1f35cb5d61403cb5746b589"
+    ],
+    "image": "",
+    "link": "https://wp.example/2026/12/hello-world/",
+    "published": 1797678671,
+    "summary": "Welcome to WordPress. This is your first post. Edit or delete it, then start writing! […]",
+    "title": "Hello world!"
+   }
+  ],
+  "is_feed": true,
+  "title": "WP Site"
+ },
+ "xenforo.xml": {
+  "content_type": "application/rss+xml",
+  "entries": [
+   {
+    "aid": "12345",
+    "aliases": [
+     "~tp:e8a7b265da20ccf6b553720a"
+    ],
+    "image": "",
+    "link": "https://forum.example/threads/thread-title.12345/",
+    "published": 1797686055,
+    "summary": "Post body Second line Read more",
+    "title": "Thread title with \"quotes\""
+   }
+  ],
+  "is_feed": true,
+  "title": "Forum - Latest threads"
+ },
+ "youtube.xml": {
+  "content_type": "application/atom+xml; charset=UTF-8",
+  "entries": [
+   {
+    "aid": "yt:video:abc123XYZ",
+    "aliases": [
+     "~tp:c609bb154edc9ea282c2ea7a"
+    ],
+    "image": "https://i2.ytimg.com/vi/abc123XYZ/hqdefault.jpg",
+    "link": "https://www.youtube.com/watch?v=abc123XYZ",
+    "published": 1797681605,
+    "summary": "Line one Line two",
+    "title": "Video & title"
+   }
+  ],
+  "is_feed": true,
+  "title": "Channel"
+ }
+}

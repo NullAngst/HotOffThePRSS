@@ -1,7 +1,6 @@
-{% extends "base.html" %}
-{% block body_class %}auth{% endblock %}
-{% block content %}
+{{define "body_class"}}auth{{end}}
+{{define "content"}}
 <section class="auth-card">
-  {% block auth %}{% endblock %}
+  {{template "auth" .}}
 </section>
-{% endblock %}
+{{end}}

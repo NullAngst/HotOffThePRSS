@@ -1,0 +1,709 @@
+{
+ "configs": [
+  {
+   "in": {
+    "FEEDS": []
+   },
+   "out": {
+    "FEEDS": [],
+    "ALERTS": {
+     "destinations": [],
+     "default_after": 86400
+    },
+    "version": 5
+   },
+   "changed": true
+  },
+  {
+   "in": {},
+   "out": {
+    "FEEDS": [],
+    "ALERTS": {
+     "destinations": [],
+     "default_after": 86400
+    },
+    "version": 5
+   },
+   "changed": true
+  },
+  {
+   "in": {
+    "FEEDS": [
+     {
+      "url": "https://a.example/feed",
+      "webhook_url": "https://discord.com/api/webhooks/1/abc",
+      "name": "Legacy"
+     }
+    ]
+   },
+   "out": {
+    "FEEDS": [
+     {
+      "url": "https://a.example/feed",
+      "name": "Legacy",
+      "id": "a0c86ce6-1eb7-5cbc-9811-f0e367b78c4a",
+      "update_interval": 300,
+      "active": true,
+      "webhooks": [
+       {
+        "type": "discord",
+        "label": "Legacy",
+        "url": "https://discord.com/api/webhooks/1/abc"
+       }
+      ],
+      "alert_enabled": true,
+      "alert_after": 86400
+     }
+    ],
+    "ALERTS": {
+     "destinations": [],
+     "default_after": 86400
+    },
+    "version": 5
+   },
+   "changed": true
+  },
+  {
+   "in": {
+    "FEEDS": [
+     {
+      "url": " https://a.example/feed ",
+      "webhook_urls": [
+       "https://discord.com/api/webhooks/1/abc",
+       "https://discord.com/api/webhooks/1/abc",
+       "https://hooks.slack.com/services/x"
+      ]
+     }
+    ]
+   },
+   "out": {
+    "FEEDS": [
+     {
+      "url": "https://a.example/feed",
+      "id": "a0c86ce6-1eb7-5cbc-9811-f0e367b78c4a",
+      "name": "https://a.example/feed",
+      "update_interval": 300,
+      "active": true,
+      "webhooks": [
+       {
+        "type": "discord",
+        "label": "",
+        "url": "https://discord.com/api/webhooks/1/abc"
+       },
+       {
+        "type": "slack",
+        "label": "",
+        "url": "https://hooks.slack.com/services/x"
+       }
+      ],
+      "alert_enabled": true,
+      "alert_after": 86400
+     }
+    ],
+    "ALERTS": {
+     "destinations": [],
+     "default_after": 86400
+    },
+    "version": 5
+   },
+   "changed": true
+  },
+  {
+   "in": {
+    "FEEDS": [
+     {
+      "id": "x",
+      "url": "https://a.example/1"
+     },
+     {
+      "id": "x",
+      "url": "https://a.example/2"
+     },
+     "junk",
+     {
+      "name": "no url"
+     }
+    ]
+   },
+   "out": {
+    "FEEDS": [
+     {
+      "id": "x",
+      "url": "https://a.example/1",
+      "name": "https://a.example/1",
+      "update_interval": 300,
+      "active": true,
+      "webhooks": [],
+      "alert_enabled": true,
+      "alert_after": 86400
+     },
+     {
+      "id": "fec1c70b-c2d0-59d5-87ed-24199d2b5214",
+      "url": "https://a.example/2",
+      "name": "https://a.example/2",
+      "update_interval": 300,
+      "active": true,
+      "webhooks": [],
+      "alert_enabled": true,
+      "alert_after": 86400
+     }
+    ],
+    "ALERTS": {
+     "destinations": [],
+     "default_after": 86400
+    },
+    "version": 5
+   },
+   "changed": true
+  },
+  {
+   "in": {
+    "FEEDS": [
+     {
+      "id": "f",
+      "url": "https://a.example/",
+      "update_interval": "15",
+      "active": "no",
+      "webhooks": [
+       {
+        "type": "MATRIX",
+        "url": "https://m.example/",
+        "target": "#r:m",
+        "token": "t",
+        "label": " L "
+       },
+       {
+        "type": "telegram",
+        "token": "1:A",
+        "target": "@c",
+        "url": "ignored"
+       },
+       {
+        "type": "nope",
+        "url": "https://hooks.slack.com/services/y"
+       },
+       {
+        "type": "gotify",
+        "url": "https://g.example/",
+        "token": "gt",
+        "template": "  {title}\r\n{link} "
+       },
+       {
+        "type": "ntfy",
+        "url": ""
+       }
+      ]
+     }
+    ]
+   },
+   "out": {
+    "FEEDS": [
+     {
+      "id": "f",
+      "url": "https://a.example/",
+      "update_interval": 30,
+      "active": false,
+      "webhooks": [
+       {
+        "type": "matrix",
+        "label": "L",
+        "url": "https://m.example/",
+        "target": "#r:m",
+        "token": "t"
+       },
+       {
+        "type": "telegram",
+        "label": "",
+        "url": "",
+        "target": "@c",
+        "token": "1:A"
+       },
+       {
+        "type": "slack",
+        "label": "",
+        "url": "https://hooks.slack.com/services/y"
+       },
+       {
+        "type": "gotify",
+        "label": "",
+        "url": "https://g.example/",
+        "token": "gt",
+        "template": "{title}\n{link}"
+       }
+      ],
+      "name": "https://a.example/",
+      "alert_enabled": true,
+      "alert_after": 86400
+     }
+    ],
+    "ALERTS": {
+     "destinations": [],
+     "default_after": 86400
+    },
+    "version": 5
+   },
+   "changed": true
+  },
+  {
+   "in": {
+    "FEEDS": [
+     {
+      "id": "f",
+      "url": "https://a.example/",
+      "update_interval": 1e+30,
+      "extra_urls": "https://b.example/",
+      "cookies": 123,
+      "user_agent": "  UA  ",
+      "alert_enabled": 0,
+      "alert_after": 5
+     }
+    ]
+   },
+   "out": {
+    "FEEDS": [
+     {
+      "id": "f",
+      "url": "https://a.example/",
+      "update_interval": 2592000,
+      "extra_urls": [
+       "https://b.example/"
+      ],
+      "cookies": "123",
+      "user_agent": "UA",
+      "alert_enabled": false,
+      "alert_after": 600,
+      "name": "https://a.example/",
+      "active": true,
+      "webhooks": []
+     }
+    ],
+    "ALERTS": {
+     "destinations": [],
+     "default_after": 86400
+    },
+    "version": 5
+   },
+   "changed": true
+  },
+  {
+   "in": {
+    "FEEDS": [
+     {
+      "id": "f",
+      "url": "https://a.example/",
+      "update_interval": 10,
+      "extra_urls": [
+       "https://a.example/",
+       "ftp://x",
+       "https://c.example/",
+       "https://c.example/"
+      ],
+      "mode": "digest",
+      "digest_every": 100,
+      "digest_at": "25:00",
+      "digest_tz": "Mars/Base"
+     }
+    ]
+   },
+   "out": {
+    "FEEDS": [
+     {
+      "id": "f",
+      "url": "https://a.example/",
+      "update_interval": 30,
+      "extra_urls": [
+       "https://c.example/"
+      ],
+      "mode": "digest",
+      "digest_every": 3600,
+      "name": "https://a.example/",
+      "active": true,
+      "webhooks": [],
+      "alert_enabled": true,
+      "alert_after": 86400
+     }
+    ],
+    "ALERTS": {
+     "destinations": [],
+     "default_after": 86400
+    },
+    "version": 5
+   },
+   "changed": true
+  },
+  {
+   "in": {
+    "FEEDS": [
+     {
+      "id": "f",
+      "url": "https://a.example/",
+      "mode": "digest",
+      "digest_every": "7200",
+      "digest_at": "08:30",
+      "digest_tz": "Europe/Berlin",
+      "filters": {
+       "include": "linux\n\nlinux\n/kernel \\d+/",
+       "exclude": [
+        "",
+        "ads"
+       ]
+      },
+      "notes": {
+       "kept": true
+      }
+     }
+    ],
+    "ALERTS": {
+     "destinations": [
+      {
+       "type": "discord",
+       "url": "https://discord.com/api/webhooks/1/abc",
+       "template": "x"
+      },
+      "https://discord.com/api/webhooks/1/abc"
+     ],
+     "default_after": 3600
+    },
+    "custom_top_level": [
+     1,
+     2
+    ]
+   },
+   "out": {
+    "FEEDS": [
+     {
+      "id": "f",
+      "url": "https://a.example/",
+      "mode": "digest",
+      "digest_every": 7200,
+      "digest_at": "08:30",
+      "digest_tz": "Europe/Berlin",
+      "filters": {
+       "include": [
+        "linux",
+        "/kernel \\d+/"
+       ],
+       "exclude": [
+        "ads"
+       ]
+      },
+      "notes": {
+       "kept": true
+      },
+      "name": "https://a.example/",
+      "update_interval": 300,
+      "active": true,
+      "webhooks": [],
+      "alert_enabled": true,
+      "alert_after": 3600
+     }
+    ],
+    "ALERTS": {
+     "destinations": [
+      {
+       "type": "discord",
+       "label": "",
+       "url": "https://discord.com/api/webhooks/1/abc"
+      }
+     ],
+     "default_after": 3600
+    },
+    "custom_top_level": [
+     1,
+     2
+    ],
+    "version": 5
+   },
+   "changed": true
+  },
+  {
+   "in": {
+    "FEEDS": [
+     {
+      "id": "f",
+      "url": "https://a.example/",
+      "mode": "instant",
+      "digest_every": 3600,
+      "filters": {
+       "include": []
+      }
+     }
+    ],
+    "ALERTS": {
+     "default_after": "1e9"
+    },
+    "version": 3
+   },
+   "out": {
+    "FEEDS": [
+     {
+      "id": "f",
+      "url": "https://a.example/",
+      "name": "https://a.example/",
+      "update_interval": 300,
+      "active": true,
+      "webhooks": [],
+      "alert_enabled": true,
+      "alert_after": 2592000
+     }
+    ],
+    "ALERTS": {
+     "destinations": [],
+     "default_after": 2592000
+    },
+    "version": 5
+   },
+   "changed": true
+  },
+  {
+   "in": {
+    "FEEDS": [
+     {
+      "id": "f",
+      "url": "https://a.example/",
+      "update_interval": 300,
+      "active": true,
+      "webhooks": [
+       {
+        "type": "webhook",
+        "label": "",
+        "url": "https://w.example/"
+       }
+      ],
+      "alert_enabled": true,
+      "alert_after": 86400
+     }
+    ],
+    "ALERTS": {
+     "destinations": [],
+     "default_after": 86400
+    },
+    "version": 5
+   },
+   "out": {
+    "FEEDS": [
+     {
+      "id": "f",
+      "url": "https://a.example/",
+      "update_interval": 300,
+      "active": true,
+      "webhooks": [
+       {
+        "type": "webhook",
+        "label": "",
+        "url": "https://w.example/"
+       }
+      ],
+      "alert_enabled": true,
+      "alert_after": 86400,
+      "name": "https://a.example/"
+     }
+    ],
+    "ALERTS": {
+     "destinations": [],
+     "default_after": 86400
+    },
+    "version": 5
+   },
+   "changed": true
+  }
+ ],
+ "users": [
+  {
+   "in": [],
+   "out": [],
+   "changed": false
+  },
+  {
+   "in": {
+    "username": "solo",
+    "password": "pbkdf2:sha256:1$a$b"
+   },
+   "out": [
+    {
+     "username": "solo",
+     "password": "pbkdf2:sha256:1$a$b",
+     "id": "d975ba68-a7ec-5d84-831e-710c5fe25ca4",
+     "role": "owner",
+     "session_epoch": 0
+    }
+   ],
+   "changed": true
+  },
+  {
+   "in": [
+    {
+     "username": "a",
+     "password": "x"
+    },
+    {
+     "username": "a",
+     "password": "y"
+    },
+    {
+     "username": "B",
+     "password": "z",
+     "id": "same"
+    },
+    {
+     "username": "c",
+     "password": "z",
+     "id": "same",
+     "role": "boss",
+     "session_epoch": "3"
+    },
+    {
+     "username": "",
+     "password": "x"
+    }
+   ],
+   "out": [
+    {
+     "username": "a",
+     "password": "x",
+     "id": "0136f9b8-ec90-5a76-90b3-d3c95698acaf",
+     "role": "owner",
+     "session_epoch": 0
+    },
+    {
+     "username": "B",
+     "password": "z",
+     "id": "same",
+     "role": "admin",
+     "session_epoch": 0
+    },
+    {
+     "username": "c",
+     "password": "z",
+     "id": "86398cdb-1397-506c-a249-672e773de529",
+     "role": "admin",
+     "session_epoch": 3
+    }
+   ],
+   "changed": true
+  },
+  {
+   "in": [
+    {
+     "id": "u1",
+     "username": "o",
+     "password": "p",
+     "role": "owner",
+     "session_epoch": 2,
+     "totp_secret": "ABC",
+     "recovery_codes": [
+      "h1",
+      5,
+      "h2"
+     ],
+     "extra": "kept"
+    },
+    {
+     "id": "u2",
+     "username": "n",
+     "password": "p",
+     "role": "admin",
+     "totp_secret": "",
+     "recovery_codes": [
+      "x"
+     ]
+    },
+    {
+     "id": "u3",
+     "username": "m",
+     "password": "p",
+     "role": "super_admin",
+     "totp_secret": 12345
+    }
+   ],
+   "out": [
+    {
+     "id": "u1",
+     "username": "o",
+     "password": "p",
+     "role": "owner",
+     "session_epoch": 2,
+     "totp_secret": "ABC",
+     "recovery_codes": [
+      "h1",
+      "h2"
+     ],
+     "extra": "kept"
+    },
+    {
+     "id": "u2",
+     "username": "n",
+     "password": "p",
+     "role": "admin",
+     "session_epoch": 0
+    },
+    {
+     "id": "u3",
+     "username": "m",
+     "password": "p",
+     "role": "super_admin",
+     "totp_secret": "12345",
+     "session_epoch": 0,
+     "recovery_codes": []
+    }
+   ],
+   "changed": true
+  }
+ ],
+ "keys": [
+  {
+   "in": {
+    "type": "discord",
+    "url": "https://discord.com/api/webhooks/1/abc"
+   },
+   "key": "d456b56c5b352f78427ce827c9b5bfc1"
+  },
+  {
+   "in": {
+    "type": "slack",
+    "url": " https://hooks.slack.com/services/a "
+   },
+   "key": "8af45cb8237b370f584b501f19814a01"
+  },
+  {
+   "in": {
+    "type": "matrix",
+    "url": "https://m.example//",
+    "target": "!r:m",
+    "token": "secret"
+   },
+   "key": "875d70ffcf09ae1392c71fb8ebeef736"
+  },
+  {
+   "in": {
+    "type": "telegram",
+    "token": "123:ABC",
+    "target": "-100"
+   },
+   "key": "e6a8217c4acc71c580c03041a46a08a8"
+  },
+  {
+   "in": {
+    "type": "gotify",
+    "url": "https://g.example/",
+    "token": "tok"
+   },
+   "key": "f7a522c7783f7cba484fdbd95079d78a"
+  },
+  {
+   "in": {
+    "type": "ntfy",
+    "url": "https://ntfy.sh/topic",
+    "token": "x"
+   },
+   "key": "8cef37723991ab2adf0eca497b73153a"
+  },
+  {
+   "in": {
+    "type": "webhook",
+    "url": "https://w.example/é"
+   },
+   "key": "99b9a4dab6d6c2ee0113e9c8d819960d"
+  }
+ ]
+}

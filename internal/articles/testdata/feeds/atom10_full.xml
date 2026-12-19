@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"><title type="text">Atom Example</title>
+<entry><title type="html">Atom &lt;em&gt;entry&lt;/em&gt;</title><id>tag:example.org,2026:1</id>
+<link rel="alternate" type="text/html" href="https://example.org/1"/><link rel="enclosure" type="image/png" href="https://example.org/1.png"/>
+<updated>2026-12-19T10:30:00+01:00</updated><published>2026-12-19T09:30:00+01:00</published>
+<summary type="html">&lt;p&gt;Summary &amp;amp; more&lt;/p&gt;</summary>
+<content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>Full <a href="https://example.org">content</a></p></div></content></entry>
+<entry><title type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">XHTML <b>title</b></div></title>
+<id>urn:uuid:60a76c80-d399-11d9-b93C-0003939e0af6</id><updated>2026-12-18T10:30:00Z</updated>
+<content type="html">&lt;p&gt;Only content&lt;/p&gt;</content></entry>
+</feed>

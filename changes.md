@@ -1,5 +1,24 @@
 # Changes
 
+2026.12.19 - Backend overhaul
+
+* Rewritten in Go. One static binary, `prss`, runs the web UI and the scheduler. Templates, CSS and JavaScript are built into it. The Python code, `Docker/requirements.txt` and `Docker/docker_entrypoint.sh` are gone.
+* Takes over a data folder from the last Python release (commit ab2a958) as is: `config.json` version 5, `user.json` with Werkzeug password hashes, `secret.key`, `prss_state.db` schema 4. Seen-article memory, queued digests, alerts, two-factor secrets and recovery codes all carry over, and nothing is re-seeded or posted twice. Files are only rewritten if they need tidying, with a `*.pre-go.bak` copy. Rolling back to Python on the same folder works.
+* Older data folders are refused on start with a message pointing at the Python release that upgrades them. The legacy upgrade steps (single-user `user.json`, YAML and JSON state files, config versions 1 to 4, schemas 1 to 3) were not ported.
+* New feed parser written to give the same article ids, links, titles and dates as Python's feedparser, checked against feedparser's output on its own test corpus and a set of real-world feeds. This is what makes the switch repost nothing.
+* Docker: two-stage build, `golang:alpine` then `alpine:latest`, both unpinned. Every build runs `go get -u ./...` first, so dependencies stay at their newest release the way pip installs did. The image holds the binary and CA certificates only. The binary drops from root to `PUID:PGID` itself and answers the health check itself (`prss healthcheck`).
+* Same compose files, environment variables, volume, port and container name, so a Portainer stack moves over with Pull and redeploy.
+* New commands: `prss check` and `prss reset-2fa USERNAME`, which replaces `python3 -m prss.users.two_factor_reset_cli`.
+* Without Docker: one systemd unit instead of two.
+* config.json is parsed once and kept until the file changes, instead of on every page load and status poll. gzip writers are reused.
+* `PRSS_THREADS` removed, nothing to size any more. `PRSS_BIND` defaults to `:5000`, which takes IPv6 and IPv4; the old `[::]:5000 0.0.0.0:5000` value still works.
+* Keyword filters with regular expressions use Go's syntax. Lookahead, lookbehind and backreferences are not supported; such rules are named in the log on start and skipped until edited.
+* Everyone is signed out once after the switch, since the session cookie format changed.
+* CI runs `gofmt`, `go vet`, `go test -race` and the JavaScript syntax check, and builds the image the way a deploy does.
+* Tests ported and extended: delivery and digest rules, templates, alerts, two-factor flows, roles, OPML, feed changes, password hashes from Werkzeug, destination error handling, and a takeover of a data folder written by the last Python release.
+
+Reasons for changes: less memory, faster pages and no Python stack to keep up. Measured side by side with 200 feeds on the same data: memory 27 MB for the whole app against 177 MB for the Python web and scheduler processes, the Feeds page 47 ms against 62 ms, a status poll 3 ms against 12 ms. Every page renders pixel for pixel the same as before. Moving over is stop, pull, start on the same data folder.
+
 2026.12.09 - Backend overhaul
 
 * The web UI is served by waitress instead of gunicorn. From release 25 on, gunicorn's threaded worker gives each new connection a thread and waits up to 5 seconds for its request. Browsers and reverse proxies open spare connections and leave them idle, so a few of them used up all 8 threads and a click on Feeds or Digests waited behind them. With 32 idle connections a page waited up to 40 seconds on gunicorn 27; on waitress it took 0.03 seconds with 64. Every build installs the newest gunicorn, which is how this appeared without any change to the app.

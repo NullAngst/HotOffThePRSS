@@ -1,6 +1,8 @@
 .git
 .github
-tests
 *.png
 *.md
-**/__pycache__
+**/testdata
+**/*_test.go
+Docker
+LICENSE
