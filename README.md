@@ -7,7 +7,7 @@ Hot Off The PRSS is a self-hosted relay that watches RSS and Atom feeds and post
 
 ## Features
 
-- **Web dashboard** with live status, search, filters, drag-to-reorder (saved on the server), and light and dark themes.
+- **Web dashboard** with live status, search, filters, drag-to-reorder (saved on the server), and two palettes, verdigris and a plain standard one, each in light and dark. Pick them in Settings, Appearance; the choice is saved per browser and follows the system's light or dark setting unless you set one.
 - **Any mix of destinations.** One feed can post to any number of destinations, and one destination can receive any number of feeds. See [Destinations](#destinations).
 - **Several sources per feed.** One feed can pull from several addresses (four sections of the same forum, say) with one set of cookies, schedule and destinations. An article that shows up in more than one source is posted once.
 - **Feeds behind a login.** A feed can be fetched with cookies from a signed-in browser (a XenForo forum, for example) and a custom User-Agent.

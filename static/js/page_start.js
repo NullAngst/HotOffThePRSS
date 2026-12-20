@@ -3,6 +3,7 @@
 (function (P) {
   "use strict";
   P.initThemeToggle();
+  P.initThemePicker();
   P.initNoticeClose();
   P.initConfirmSubmit();
   P.initAutoSubmit();

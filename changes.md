@@ -1,5 +1,14 @@
 # Changes
 
+2026.12.20 - UX overhaul
+
+* New standard palette next to verdigris: neutral greys, a blue accent and system fonts for headings, in light and dark. Text colors meet 4.5:1 contrast on the backgrounds they are used on.
+* New Appearance panel in Settings: palette (Verdigris or Standard) and mode (Match the system, Light or Dark). Saved per browser in localStorage, like the existing light/dark button, and applied before the first paint so pages never flash the wrong colors.
+* The masthead's light/dark button and the Appearance panel stay in sync.
+* Verdigris stays the default. Nothing changes for anyone who does not pick the new palette.
+
+Reasons for changes: a plain, conventional look for people who do not want the verdigris and copper colors, without losing the existing one.
+
 2026.12.19 - Backend overhaul
 
 * Rewritten in Go. One static binary, `prss`, runs the web UI and the scheduler. Templates, CSS and JavaScript are built into it. The Python code, `Docker/requirements.txt` and `Docker/docker_entrypoint.sh` are gone.
