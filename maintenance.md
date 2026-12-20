@@ -35,6 +35,7 @@ Behaviour changes are what the tests are for. The CI Docker job builds exactly w
 | Go version floor | `go` line in `go.mod` | `go mod tidy` raises it when a module needs a newer Go. Never add a `toolchain` line; the base image already brings current Go |
 | Base images | `Docker/Dockerfile` | `golang:alpine` and `alpine:latest` track the newest releases. Nothing to do unless a build breaks |
 | GitHub Actions | `.github/workflows/checks.yml` | Compare `actions/checkout` and `actions/setup-go` with their Releases pages and move to the newest major tag |
+| Palettes | top of `static/app.css` | Each palette is one block of color variables per mode. When a new color variable is added, give it a value in all four blocks (verdigris and standard, light and dark) or one palette falls back to the other's color. Keep text colors at 4.5:1 contrast or better on every background they sit on |
 | Default User-Agent | `internal/fetch/user_agent.go` | Computed from the date on Chrome's four-week schedule. If Chrome changes its cadence, update `chromeBase`, `chromeBaseVersion` and `chromeCycle` |
 | Destination APIs | `internal/destinations/send_*.go` | Send test to one destination of each type you use. Breaking API changes show up there first, and each service's code is in its own file |
 | Discord, Slack, Telegram limits | the `*Limit` constants at the top of each `send_*.go` | Title 256, embed description 4096, Telegram 4096, Slack section 3000. Check the services' docs if posts start getting refused |

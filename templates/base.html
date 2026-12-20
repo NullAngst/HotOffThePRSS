@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/static/app.css?v={{.AssetVersion}}">
   <script src="/static/theme.js?v={{.AssetVersion}}"></script>
   {{- /* Deferred scripts run in this order. page_start.js goes last and starts everything. */}}
-  {{- range (list "local_store" "dom_element" "fetch_post" "relative_time" "theme_toggle" "notice_close" "confirm_submit" "auto_submit" "dashboard_filter" "dashboard_sort" "dashboard_density" "dashboard_expand" "dashboard_live" "dashboard_check_now" "dashboard_reorder" "dashboard_view_state" "dashboard_auto_refresh" "dashboard" "bulk_edit" "feed_form_destinations" "feed_form_sources" "feed_form_delivery" "page_start")}}
+  {{- range (list "local_store" "dom_element" "fetch_post" "relative_time" "theme_toggle" "theme_picker" "notice_close" "confirm_submit" "auto_submit" "dashboard_filter" "dashboard_sort" "dashboard_density" "dashboard_expand" "dashboard_live" "dashboard_check_now" "dashboard_reorder" "dashboard_view_state" "dashboard_auto_refresh" "dashboard" "bulk_edit" "feed_form_destinations" "feed_form_sources" "feed_form_delivery" "page_start")}}
   <script src="/static/js/{{.}}.js?v={{$.AssetVersion}}" defer></script>
   {{- end}}
 </head>

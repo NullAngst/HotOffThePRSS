@@ -11,6 +11,8 @@
       var next = current === "dark" ? "light" : "dark";
       root.setAttribute("data-theme", next);
       P.store.set("theme", next);
+      // Lets the Appearance panel in Settings show the new choice.
+      document.dispatchEvent(new CustomEvent("prss:theme"));
     });
   };
 })(window.PRSS = window.PRSS || {});

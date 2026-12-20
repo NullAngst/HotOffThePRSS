@@ -1,4 +1,6 @@
 /* Hot Off The PRSS: dispatch console for RSS to Discord */
+/* Two palettes, each in light and dark: verdigris (the default) and
+   standard. Every color below the palettes comes from these variables. */
 
 :root {
   /* Palette shared with MediaHub: oxidized copper (verdigris) + copper.
@@ -57,6 +59,47 @@
     --ok: #4a9e9a; --ok-soft: #16302d; --warn: #cfae55; --warn-soft: #2a2715;
     --bad: #d97a38; --bad-soft: #2f1f13; --idle: #7f918e; --idle-soft: #1b2b29;
     --shadow: 0 1px 0 rgba(0, 0, 0, .35), 0 2px 6px rgba(0, 0, 0, .25);
+    color-scheme: dark;
+  }
+}
+
+/* Standard palette: neutral greys, a blue accent and system fonts
+   throughout, for anyone who prefers a plain look over verdigris. Picked
+   per browser in Settings, Appearance (data-palette on <html>). These blocks
+   come after the verdigris ones and match more specifically, so they win in
+   every light, dark and match-the-system combination. */
+:root[data-palette="standard"] {
+  --bg: #f3f4f6; --surface: #ffffff; --surface-2: #f9fafb; --sunken: #e5e7eb;
+  --ink: #111827; --ink-2: #374151; --ink-3: #5f6672;
+  --line: #d1d5db; --line-strong: #9ca3af;
+  --accent: #1f5fd6; --accent-hover: #1a4db3; --accent-soft: #dbeafe; --on-accent: #ffffff;
+  --ok: #15803d; --ok-soft: #dcfce7; --warn: #8f5a06; --warn-soft: #fef6d8;
+  --bad: #b91c1c; --bad-soft: #fee2e2; --idle: #5f6672; --idle-soft: #eceef1;
+  --shadow: 0 1px 0 rgba(17, 24, 39, .04), 0 1px 3px rgba(17, 24, 39, .08);
+  --serif: var(--sans);
+  color-scheme: light;
+}
+
+:root[data-palette="standard"][data-theme="dark"] {
+  --bg: #0f1115; --surface: #171a20; --surface-2: #1d2128; --sunken: #0a0c0f;
+  --ink: #e5e7eb; --ink-2: #b4bac4; --ink-3: #8d95a1;
+  --line: #2e333b; --line-strong: #474e59;
+  --accent: #5b9cf6; --accent-hover: #7cb0f8; --accent-soft: #162338; --on-accent: #0f1115;
+  --ok: #4ac26b; --ok-soft: #13261a; --warn: #d9a43a; --warn-soft: #2a2213;
+  --bad: #f2665e; --bad-soft: #2e1617; --idle: #8d95a1; --idle-soft: #1f232a;
+  --shadow: 0 1px 0 rgba(0, 0, 0, .4), 0 2px 6px rgba(0, 0, 0, .3);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-palette="standard"]:not([data-theme="light"]) {
+    --bg: #0f1115; --surface: #171a20; --surface-2: #1d2128; --sunken: #0a0c0f;
+    --ink: #e5e7eb; --ink-2: #b4bac4; --ink-3: #8d95a1;
+    --line: #2e333b; --line-strong: #474e59;
+    --accent: #5b9cf6; --accent-hover: #7cb0f8; --accent-soft: #162338; --on-accent: #0f1115;
+    --ok: #4ac26b; --ok-soft: #13261a; --warn: #d9a43a; --warn-soft: #2a2213;
+    --bad: #f2665e; --bad-soft: #2e1617; --idle: #8d95a1; --idle-soft: #1f232a;
+    --shadow: 0 1px 0 rgba(0, 0, 0, .4), 0 2px 6px rgba(0, 0, 0, .3);
     color-scheme: dark;
   }
 }
@@ -686,3 +729,6 @@ fieldset.panel { min-width: 0; }
 .recovery-codes li { margin: 4px 0; }
 form.panel > h3 { margin-top: 22px; }
 form.panel > .field-row { margin-top: 6px; }
+
+/* Settings, Appearance */
+.appearance { display: grid; gap: 14px; }
