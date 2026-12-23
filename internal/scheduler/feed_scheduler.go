@@ -193,18 +193,25 @@ func (s *Scheduler) runOne(f config.Feed, alerts config.Alerts) {
 	defer func() { <-s.sem }()
 	defer func() {
 		if r := recover(); r != nil {
-			s.recordFailure(f, fmt.Errorf("panic: %v", r))
+			s.recordFailure(f, alerts, fmt.Errorf("panic: %v", r))
 		}
 	}()
 	if err := CheckFeed(f, alerts); err != nil {
-		s.recordFailure(f, err)
+		s.recordFailure(f, alerts, err)
 	}
 }
 
-func (s *Scheduler) recordFailure(f config.Feed, err error) {
+// recordFailure ends a check that broke off. It counts as a failed check, so
+// a feed that keeps doing this raises an alert like any other.
+func (s *Scheduler) recordFailure(f config.Feed, alerts config.Alerts, err error) {
 	log.Printf("[%s] unexpected error: %v", f.Name, err)
-	if db, dbErr := storage.DB(); dbErr == nil {
-		_ = state.UpdateFeedState(db, f.ID, state.Fields{"checking_since": nil, "last_checked": storage.Now(),
-			"error": "Internal error"})
+	db, dbErr := storage.DB()
+	if dbErr != nil {
+		return
 	}
+	now := storage.Now()
+	_ = state.UpdateFeedState(db, f.ID, state.Fields{"checking_since": nil, "last_checked": now,
+		"error": "Internal error; the details are in the log"})
+	_ = state.TrackIssues(db, f.ID, now, true, nil)
+	checkAlerts(f, now, alerts)
 }

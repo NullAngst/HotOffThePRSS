@@ -26,6 +26,11 @@ func sendDigestIfDue(f config.Feed, now float64) (state.Fields, outcome) {
 	waiting := counts[f.ID]
 	digest := f.IsDigest()
 	if !digest && waiting == 0 {
+		if st.LastDigest != nil {
+			// Switched to instant posting. Forget the old schedule, or a later
+			// switch back would find a digest long overdue and send it at once.
+			return state.Fields{"last_digest": nil}, nothingSent
+		}
 		return state.Fields{}, nothingSent
 	}
 	last := derefF(st.LastDigest)

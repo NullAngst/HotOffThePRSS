@@ -77,7 +77,7 @@ func twoFactorEnable(c *Ctx) {
 		c.redirect("/settings/two-factor")
 		return
 	}
-	codes, epoch, err := users.EnableTwoFactor(c.user.ID, secret, c.form("password"), c.form("code"))
+	codes, epoch, err := users.EnableTwoFactor(c.user.ID, secret, c.form("password"), c.form("code"), c.remoteAddr())
 	if c.twoFactorError(err) {
 		return
 	}

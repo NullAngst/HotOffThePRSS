@@ -11,17 +11,19 @@ type service struct {
 	digestLine   func(DigestItem) string
 	digestBudget int
 	textEscape   func(string) string // applied to article values in templates
+	linkEscape   func(string) string // the same for {link}, which has to stay a working address
+	measure      Measure             // what digestBudget counts
 }
 
 var services = map[string]service{
-	"discord":    {sendDiscord, sendDiscordText, sendDiscordDigest, discordDigestLine, discordDigestMax, NoMentions},
-	"slack":      {sendSlack, sendSlackText, sendSlackDigest, slackDigestLine, slackDigestMax, slackEscape},
-	"mattermost": {sendMattermost, sendMattermostText, sendMattermostDigest, markdownDigestLine, mattermostDigestMax, NoMentions},
-	"matrix":     {sendMatrix, sendMatrixText, sendMatrixDigest, matrixDigestLine, matrixDigestMax, nil},
-	"telegram":   {sendTelegram, sendTelegramText, sendTelegramDigest, telegramDigestLine, telegramDigestMax, nil},
-	"ntfy":       {sendNtfy, sendNtfyText, sendNtfyDigest, markdownDigestLine, ntfyDigestMax, nil},
-	"gotify":     {sendGotify, sendGotifyText, sendGotifyDigest, markdownDigestLine, gotifyDigestMax, nil},
-	"webhook":    {sendWebhook, sendWebhookText, sendWebhookDigest, webhookDigestLine, webhookDigestMax, nil},
+	"discord":    {sendDiscord, sendDiscordText, sendDiscordDigest, discordDigestLine, discordDigestMax, NoMentions, linkNoMentions, Characters},
+	"slack":      {sendSlack, sendSlackText, sendSlackDigest, slackDigestLine, slackDigestMax, slackEscape, slackEscape, Characters},
+	"mattermost": {sendMattermost, sendMattermostText, sendMattermostDigest, markdownDigestLine, mattermostDigestMax, NoMentions, linkNoMentions, Characters},
+	"matrix":     {sendMatrix, sendMatrixText, sendMatrixDigest, matrixDigestLine, matrixDigestMax, nil, nil, Bytes},
+	"telegram":   {sendTelegram, sendTelegramText, sendTelegramDigest, telegramDigestLine, telegramDigestMax, nil, nil, Characters},
+	"ntfy":       {sendNtfy, sendNtfyText, sendNtfyDigest, markdownDigestLine, ntfyDigestMax, nil, nil, Bytes},
+	"gotify":     {sendGotify, sendGotifyText, sendGotifyDigest, markdownDigestLine, gotifyDigestMax, nil, nil, Characters},
+	"webhook":    {sendWebhook, sendWebhookText, sendWebhookDigest, webhookDigestLine, webhookDigestMax, nil, nil, Characters},
 }
 
 // SendArticle delivers one article. quick limits waiting on rate limits, for
@@ -37,15 +39,21 @@ func SendArticle(d Destination, a Article, quick bool) (res Result) {
 		}
 	}()
 	if d.Template != "" {
-		return svc.sendText(d, RenderTemplate(d.Template, a, svc.textEscape), a, quick)
+		text := RenderTemplate(d.Template, a, svc.textEscape, svc.linkEscape)
+		// "{summary}" comes out empty for an article without one, and chat
+		// services refuse an empty message. A webhook's receiver does not.
+		if text != "" || d.Type == "webhook" {
+			return svc.sendText(d, text, a, quick)
+		}
 	}
 	return svc.send(d, a, quick)
 }
 
-// DigestFormat is the line format and character budget per part.
-func DigestFormat(d Destination) (func(DigestItem) string, int) {
+// DigestFormat is the line format, the size budget per part, and how the
+// service measures it.
+func DigestFormat(d Destination) (func(DigestItem) string, int, Measure) {
 	svc := services[d.Type]
-	return svc.digestLine, svc.digestBudget
+	return svc.digestLine, svc.digestBudget, svc.measure
 }
 
 // SendDigestPart delivers one part of a digest.

@@ -187,8 +187,10 @@ func resetTwoFactor(args []string) error {
 	if err != nil {
 		return err
 	}
-	if st, ok := info.Sys().(*syscall.Stat_t); statErr == nil && ok {
-		_ = os.Chown(storage.UserFile, int(st.Uid), int(st.Gid))
+	if statErr == nil {
+		if st, ok := info.Sys().(*syscall.Stat_t); ok {
+			_ = os.Chown(storage.UserFile, int(st.Uid), int(st.Gid))
+		}
 	}
 	state := "already off"
 	if had {
@@ -199,13 +201,17 @@ func resetTwoFactor(args []string) error {
 }
 
 // healthcheck asks the running instance's /healthz, for Docker's HEALTHCHECK.
+// It asks the first address in PRSS_BIND; "every address" includes this one.
 func healthcheck() error {
-	_, port, err := net.SplitHostPort(bindAddresses()[0])
+	host, port, err := net.SplitHostPort(bindAddresses()[0])
 	if err != nil {
-		port = "5000"
+		host, port = "", "5000"
+	}
+	if ip := net.ParseIP(host); host == "" || (ip != nil && ip.IsUnspecified()) {
+		host = "127.0.0.1"
 	}
 	client := &http.Client{Timeout: 4 * time.Second}
-	resp, err := client.Get("http://127.0.0.1:" + port + "/healthz")
+	resp, err := client.Get("http://" + net.JoinHostPort(host, port) + "/healthz")
 	if err != nil {
 		return err
 	}

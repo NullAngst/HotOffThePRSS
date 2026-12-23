@@ -133,7 +133,7 @@ func (c *Ctx) tooLarge() {
 		return
 	}
 	c.flash("error", msg)
-	c.redirect("/backup-restore")
+	c.redirect(c.sameSiteReferrer("/"))
 }
 
 // ServeHTTP adds the security headers and the access log around the routes.

@@ -1,36 +1,25 @@
 package storage
 
-import (
-	"io"
-	"os"
-)
+import "os"
 
 // BackupCopy copies path to path.<tag>.bak unless that copy already exists.
-// Used before a restore rewrites a data file.
+// Used before a restore rewrites a data file. The copy appears in one step:
+// half a copy, left by a full disk, would count as the backup from then on.
 func BackupCopy(path, tag string) (string, error) {
-	src, err := os.Open(path)
+	info, err := os.Stat(path)
 	if os.IsNotExist(err) {
 		return "", nil
 	}
 	if err != nil {
 		return "", err
 	}
-	defer src.Close()
 	dest := path + "." + tag + ".bak"
 	if _, err := os.Stat(dest); err == nil {
 		return dest, nil
 	}
-	info, err := src.Stat()
+	data, err := os.ReadFile(path)
 	if err != nil {
 		return "", err
 	}
-	out, err := os.OpenFile(dest, os.O_CREATE|os.O_EXCL|os.O_WRONLY, info.Mode().Perm())
-	if err != nil {
-		return "", err
-	}
-	if _, err := io.Copy(out, src); err != nil {
-		out.Close()
-		return "", err
-	}
-	return dest, out.Close()
+	return dest, AtomicWrite(dest, data, info.Mode().Perm())
 }

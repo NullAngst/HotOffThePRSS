@@ -14,6 +14,8 @@ import (
 
 // Matrix rooms, posted as notices by a bot account.
 
+// Bytes. An event is limited to 65536, and carries every line twice: as HTML
+// and as plain text.
 const matrixDigestMax = 30000
 
 var matrixRooms sync.Map // "homeserver|alias" -> room id
@@ -33,7 +35,8 @@ func quoteAll(s string) string {
 	return b.String()
 }
 
-// matrixRoomID uses room ids as they are and resolves aliases once.
+// matrixRoomID uses room ids as they are and remembers resolved aliases
+// until a post fails.
 func matrixRoomID(d Destination) (string, string) {
 	room := d.Target
 	if strings.HasPrefix(room, "!") {
@@ -88,8 +91,13 @@ func matrixPut(d Destination, txn string, content map[string]any, quick bool) Re
 		txn = randomTxn()
 	}
 	u := strings.TrimRight(d.URL, "/") + "/_matrix/client/v3/rooms/" + quoteAll(rid) + "/send/m.room.message/prss" + txn
-	return send(request{Method: "PUT", URL: u, JSON: content, Quick: quick,
+	res := send(request{Method: "PUT", URL: u, JSON: content, Quick: quick,
 		Headers: map[string]string{"Authorization": "Bearer " + d.Token}})
+	if !res.OK {
+		// The alias may point to another room by now. Look it up again next time.
+		matrixRooms.Delete(strings.TrimRight(d.URL, "/") + "|" + d.Target)
+	}
+	return res
 }
 
 func sendMatrix(d Destination, a Article, quick bool) Result {

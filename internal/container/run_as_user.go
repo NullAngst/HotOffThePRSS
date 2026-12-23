@@ -68,7 +68,10 @@ func DropRoot(dataDir string) error {
 		log.Printf("[entrypoint] could not change the owner of everything in %s", dataDir)
 	}
 	info, err := os.Stat(dataDir)
-	if st, ok := info.Sys().(*syscall.Stat_t); err != nil || !ok || int(st.Uid) != uid {
+	if err != nil {
+		return err
+	}
+	if st, ok := info.Sys().(*syscall.Stat_t); !ok || int(st.Uid) != uid {
 		log.Printf("[entrypoint] %s can not be given to %d:%d (read-only or network share?); running as root instead", dataDir, uid, gid)
 		return nil
 	}

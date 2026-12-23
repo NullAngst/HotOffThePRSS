@@ -11,7 +11,7 @@ import (
 // change bumps the account's session epoch, which signs out its other
 // sessions.
 
-func checkOwnPassword(userID, password string) error {
+func checkOwnPassword(userID, password, address string) error {
 	list, err := Load(true)
 	if err != nil {
 		return err
@@ -20,16 +20,13 @@ func checkOwnPassword(userID, password string) error {
 	if me == nil {
 		return fail("That user no longer exists.")
 	}
-	if !CheckPassword(me.Password, password) {
-		return fail("Your password is wrong.")
-	}
-	return nil
+	return confirmPassword(me, password, address, "Your password is wrong.")
 }
 
 // EnableTwoFactor returns the recovery codes to show once and the new
 // session epoch. The code must come from the new secret, which proves the
 // app was set up.
-func EnableTwoFactor(userID, secret, password, code string) ([]string, int, error) {
+func EnableTwoFactor(userID, secret, password, code, address string) ([]string, int, error) {
 	var codes []string
 	epoch := 0
 	err := Edit(func(list *[]*User) error {
@@ -40,8 +37,8 @@ func EnableTwoFactor(userID, secret, password, code string) ([]string, int, erro
 		if me.TOTPSecret != "" {
 			return fail("Two-factor sign-in is already on.")
 		}
-		if !CheckPassword(me.Password, password) {
-			return fail("Your password is wrong.")
+		if err := confirmPassword(me, password, address, "Your password is wrong."); err != nil {
+			return err
 		}
 		ok := false
 		if err := storage.WithTx(func(tx *sql.Tx) error {
@@ -75,7 +72,7 @@ func forgetUsed(userID string) {
 
 // DisableTwoFactor returns the new session epoch.
 func DisableTwoFactor(userID, password, code, address string) (int, error) {
-	if err := checkOwnPassword(userID, password); err != nil {
+	if err := checkOwnPassword(userID, password, address); err != nil {
 		return 0, err
 	}
 	if _, _, err := CheckSecondFactor(userID, code, address); err != nil {
@@ -100,7 +97,7 @@ func DisableTwoFactor(userID, password, code, address string) (int, error) {
 
 // RegenerateRecoveryCodes replaces all recovery codes.
 func RegenerateRecoveryCodes(userID, password, code, address string) ([]string, error) {
-	if err := checkOwnPassword(userID, password); err != nil {
+	if err := checkOwnPassword(userID, password, address); err != nil {
 		return nil, err
 	}
 	if _, _, err := CheckSecondFactor(userID, code, address); err != nil {

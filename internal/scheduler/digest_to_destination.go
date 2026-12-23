@@ -26,14 +26,14 @@ type digestGroup struct {
 }
 
 func digestGroups(hook destinations.Destination, items []destinations.DigestItem) []digestGroup {
-	lineFor, budget := destinations.DigestFormat(hook)
+	lineFor, budget, measure := destinations.DigestFormat(hook)
 	lines := make([]string, len(items))
 	for i, it := range items {
 		lines[i] = lineFor(it)
 	}
 	var out []digestGroup
 	start := 0
-	for _, chunk := range destinations.SplitLines(lines, budget) {
+	for _, chunk := range destinations.SplitLines(lines, budget, measure) {
 		out = append(out, digestGroup{items[start : start+len(chunk)], chunk})
 		start += len(chunk)
 	}
@@ -113,8 +113,12 @@ func sendDestinationDigest(f config.Feed, hook destinations.Destination) (digest
 			r.failure, r.more = msg, len(groups) > n
 			return r, nil
 		}
+		r.more = true
+		if Stopping() {
+			return r, nil // cut short by the stop; carries on after the restart
+		}
 		_ = state.LogDelivery(db, f.ID, f.Name, label, title, "", res.Message, false)
-		r.failure, r.more = res.Message, true
+		r.failure = res.Message
 		return r, nil
 	}
 	return r, nil

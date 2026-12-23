@@ -3,6 +3,7 @@ package users
 import (
 	"database/sql"
 	"strconv"
+	"sync"
 
 	"github.com/NullAngst/HotOffThePRSS/internal/state"
 	"github.com/NullAngst/HotOffThePRSS/internal/storage"
@@ -19,11 +20,16 @@ func twoFactorKeys(userID, address string) []state.ThrottleKey {
 	return []state.ThrottleKey{{Key: "2fa:" + userID, Free: freeAttemptsAccount}, {Key: "ip:" + address, Free: state.FreeAttemptsAddress}}
 }
 
+// oneCodeAtATime: guesses sent all at once would otherwise pass the throttle
+// check before the first of them is counted, and six digits are few enough
+// for that to matter.
+var oneCodeAtATime sync.Mutex
+
 // useRecoveryCode removes the code it matched; returns how many are left,
-// or -1.
-func useRecoveryCode(userID, code string) int {
+// or -1. A code that could not be removed is an error: it would work again.
+func useRecoveryCode(userID, code string) (int, error) {
 	left := -1
-	_ = Edit(func(list *[]*User) error {
+	err := Edit(func(list *[]*User) error {
 		u := Find(*list, userID)
 		if u == nil || u.TOTPSecret == "" {
 			return nil
@@ -40,7 +46,7 @@ func useRecoveryCode(userID, code string) int {
 		}
 		return nil
 	})
-	return left
+	return left, err
 }
 
 // CheckSecondFactor checks a code from the authenticator app or a recovery
@@ -52,6 +58,8 @@ func CheckSecondFactor(userID, code, address string) (string, int, error) {
 	if err != nil {
 		return "", 0, err
 	}
+	oneCodeAtATime.Lock()
+	defer oneCodeAtATime.Unlock()
 	keys := twoFactorKeys(userID, address)
 	if wait := state.SecondsToWait(db, keys); wait > 0 {
 		return "", 0, fail("Too many wrong codes. Try again in " + itoa(wait) + " seconds.")
@@ -77,7 +85,11 @@ func CheckSecondFactor(userID, code, address string) (string, int, error) {
 		return "code", 0, nil
 	}
 	if looksLikeRecoveryCode(code) {
-		if left := useRecoveryCode(userID, code); left >= 0 {
+		left, err := useRecoveryCode(userID, code)
+		if err != nil {
+			return "", 0, err
+		}
+		if left >= 0 {
 			_ = state.ClearUserKey(db, keys)
 			return "recovery", left, nil
 		}

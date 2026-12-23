@@ -32,15 +32,13 @@ func CheckFeed(f config.Feed, alerts config.Alerts) error {
 	if err != nil {
 		return err
 	}
-	delivery := nothingSent
+	delivery, pending := nothingSent, false
 	var parsed []sourceResult
 	var sources []articles.Source
-	var parsedURLs []string
 	for _, r := range results {
 		if r.res.Error == "" && r.res.Parsed != nil {
 			parsed = append(parsed, r) // sources that answered 304 have nothing to parse
 			sources = append(sources, articles.Source{URL: r.url, Feed: r.res.Parsed})
-			parsedURLs = append(parsedURLs, r.url)
 		}
 	}
 	if len(parsed) > 0 {
@@ -52,18 +50,18 @@ func CheckFeed(f config.Feed, alerts config.Alerts) error {
 				skip[id] = true
 			}
 		}
-		more, d := deliverFeed(f, list, seeded, skip, len(parsed) == len(results))
+		more, d, left := deliverFeed(f, list, seeded, skip, len(parsed) == len(results))
 		for k, v := range more {
 			fields[k] = v
 		}
-		delivery = d
+		delivery, pending = d, left
 	}
 	more, d := sendDigestIfDue(f, now)
 	for k, v := range more {
 		fields[k] = v
 	}
 	delivery = combine(delivery, d)
-	if err := finishCheck(f.ID, fields, parsedURLs, now, delivery); err != nil {
+	if err := finishCheck(f.ID, fields, parsed, now, delivery, pending); err != nil {
 		return err
 	}
 	checkAlerts(f, now, alerts)

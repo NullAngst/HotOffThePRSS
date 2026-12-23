@@ -11,8 +11,10 @@ import (
 // server root with the topic in the body.
 
 const (
-	ntfyTitleLimit   = 250
-	ntfyMessageLimit = 3500 // ntfy's limit is 4096 bytes; this leaves room for multi-byte text
+	ntfyTitleLimit = 250
+	// Bytes. The server's limit is 4096; it turns a longer message into an
+	// attachment, or refuses it.
+	ntfyMessageLimit = 4000
 	ntfyDigestMax    = 3000
 )
 
@@ -46,11 +48,11 @@ func sendNtfy(d Destination, a Article, quick bool) Result {
 
 func sendNtfyText(d Destination, text string, a Article, quick bool) Result {
 	return ntfyPost(d, map[string]any{"title": pyvalue.Cut(a.Title, ntfyTitleLimit),
-		"message": pyvalue.Cut(text, ntfyMessageLimit), "tags": []string{"newspaper"}}, quick)
+		"message": cutBytes(text, ntfyMessageLimit), "tags": []string{"newspaper"}}, quick)
 }
 
 func sendNtfyDigest(d Destination, dg Digest, quick bool) Result {
 	return ntfyPost(d, map[string]any{"title": pyvalue.Cut(dg.Header, ntfyTitleLimit),
-		"message": pyvalue.Cut(strings.Join(dg.Lines, "\n"), ntfyMessageLimit), "markdown": true,
+		"message": cutBytes(strings.Join(dg.Lines, "\n"), ntfyMessageLimit), "markdown": true,
 		"tags": []string{"newspaper"}}, quick)
 }

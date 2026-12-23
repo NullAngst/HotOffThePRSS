@@ -1,15 +1,43 @@
-# Changes
+# Changelog
 
-2026.12.20 - UX overhaul
+Format: [Better Changelogs](https://github.com/NullAngst/Better_Changelogs)
+
+## 2026.12.23 - Missed articles, sign-in security, broken feeds
+
+* SECURITY: Fixed sign-in using up the server's memory. Every password check takes 32 MB and nothing limited how many ran at once, so 60 sign-ins sent together took the app from 95 MB to 1,956 MB, without an account. Four run at a time now, and the same test peaks at 308 MB.
+* SECURITY: Fixed the slow-down after wrong passwords. Attempts sent all at once got past it, and the password box for turning two-factor sign-in on or off, or for new recovery codes, had none at all.
+* SECURITY: Fixed first-time setup opening to anyone when `user.json` could be read but held no usable account. It counts as damaged now, like an unreadable file.
+* SECURITY: Fixed a recovery code staying valid after use when `user.json` could not be saved. The sign-in fails instead.
+* SECURITY: Changed feed cookies so they are never sent unencrypted when the feed's address is https:// and the site redirects to http://.
+* Fixed articles waiting up to 6 hours, or never going out, after a destination was down or the container was stopped mid-check. The next check asked the site for changes only, was told there were none, and never looked at the article again.
+* Fixed posts reported as sent when the destination's address redirects, usually an http:// address on a site that moved to https://. Nothing arrived. It shows as a failure now, names the new address, and the article stays queued.
+* Fixed one stray `<`, unquoted attribute or odd comment in a feed hiding every article after it, with the feed still shown as Healthy. An article that is cut off is left out until it is complete, since it could be posted twice.
+* Fixed `{link}` in Discord and Mattermost templates breaking every address with an @ in it, such as Mastodon's and Medium's.
+* Fixed a destination that refuses every post looking fine on the dashboard and never raising an alert. The same for a feed whose check fails inside the app.
+* Fixed ntfy and Matrix digests in scripts such as Cyrillic, Chinese or Japanese going over the services' size limits, which count bytes.
+* Fixed a template that comes out empty, such as `{summary}` for an article without one. The usual format is sent instead of an empty message the service refuses.
+* Fixed docker stop during a rate limit waiting until the container was killed, which lost the article. It stops at once, and the article goes out after the restart.
+* Fixed Matrix posts going to the old room after an alias moved to a new one, until a restart.
+* Fixed a digest being sent at the first check after a feed was switched to instant and back to a digest.
+* Fixed OPML import refusing files that are not UTF-8.
+* Fixed the health check failing when `PRSS_BIND` names one address. It also uses 13 MB instead of 44 MB each minute.
+* Fixed authenticator apps showing "Hot+Off+The+PRSS".
+* Fixed a full disk during a restore leaving half a backup file that counted as the backup from then on.
+* Fixed an upload that is too large always leading to the Backup page, and Remove on a feed's only destination keeping its message template.
+* Changed this file from `changes.md` to `CHANGELOG.md`.
+
+Why: A review of the whole code found articles that could go missing without any sign of it, and a sign-in page that anyone could use to take the server down.
+
+## 2026.12.20 - UX overhaul
 
 * New standard palette next to verdigris: neutral greys, a blue accent and system fonts for headings, in light and dark. Text colors meet 4.5:1 contrast on the backgrounds they are used on.
 * New Appearance panel in Settings: palette (Verdigris or Standard) and mode (Match the system, Light or Dark). Saved per browser in localStorage, like the existing light/dark button, and applied before the first paint so pages never flash the wrong colors.
 * The masthead's light/dark button and the Appearance panel stay in sync.
 * Verdigris stays the default. Nothing changes for anyone who does not pick the new palette.
 
-Reasons for changes: a plain, conventional look for people who do not want the verdigris and copper colors, without losing the existing one.
+Why: A plain, conventional look for people who do not want the verdigris and copper colors, without losing the existing one.
 
-2026.12.19 - Backend overhaul
+## 2026.12.19 - Backend overhaul
 
 * Rewritten in Go. One static binary, `prss`, runs the web UI and the scheduler. Templates, CSS and JavaScript are built into it. The Python code, `Docker/requirements.txt` and `Docker/docker_entrypoint.sh` are gone.
 * Takes over a data folder from the last Python release (commit ab2a958) as is: `config.json` version 5, `user.json` with Werkzeug password hashes, `secret.key`, `prss_state.db` schema 4. Seen-article memory, queued digests, alerts, two-factor secrets and recovery codes all carry over, and nothing is re-seeded or posted twice. Files are only rewritten if they need tidying, with a `*.pre-go.bak` copy. Rolling back to Python on the same folder works.
@@ -26,9 +54,9 @@ Reasons for changes: a plain, conventional look for people who do not want the v
 * CI runs `gofmt`, `go vet`, `go test -race` and the JavaScript syntax check, and builds the image the way a deploy does.
 * Tests ported and extended: delivery and digest rules, templates, alerts, two-factor flows, roles, OPML, feed changes, password hashes from Werkzeug, destination error handling, and a takeover of a data folder written by the last Python release.
 
-Reasons for changes: less memory, faster pages and no Python stack to keep up. Measured side by side with 200 feeds on the same data: memory 27 MB for the whole app against 177 MB for the Python web and scheduler processes, the Feeds page 47 ms against 62 ms, a status poll 3 ms against 12 ms. Every page renders pixel for pixel the same as before. Moving over is stop, pull, start on the same data folder.
+Why: Less memory, faster pages and no Python stack to keep up. Measured side by side with 200 feeds on the same data: memory 27 MB for the whole app against 177 MB for the Python web and scheduler processes, the Feeds page 47 ms against 62 ms, a status poll 3 ms against 12 ms. Every page renders pixel for pixel the same as before. Moving over is stop, pull, start on the same data folder.
 
-2026.12.09 - Backend overhaul
+## 2026.12.09 - Backend overhaul
 
 * The web UI is served by waitress instead of gunicorn. From release 25 on, gunicorn's threaded worker gives each new connection a thread and waits up to 5 seconds for its request. Browsers and reverse proxies open spare connections and leave them idle, so a few of them used up all 8 threads and a click on Feeds or Digests waited behind them. With 32 idle connections a page waited up to 40 seconds on gunicorn 27; on waitress it took 0.03 seconds with 64. Every build installs the newest gunicorn, which is how this appeared without any change to the app.
 * New `prss/web/web_server.py` starts waitress: port 5000 on IPv6 and IPv4 (IPv4 only without IPv6, as before), 8 threads, idle connections closed after 75 seconds, and a clean shutdown on docker stop. `PRSS_BIND`, `PRSS_THREADS` and `PRSS_KEEPALIVE` adjust it, with or without Docker.
@@ -37,9 +65,9 @@ Reasons for changes: less memory, faster pages and no Python stack to keep up. M
 * Without Docker: the systemd web unit now runs `venv/bin/python -m prss.web.web_server`. An old unit that still runs gunicorn keeps working, with the stalls.
 * Tests: 97 to 100, including 20 idle connections held open while a page must answer within 2 seconds.
 
-Reasons for changes: clicking between pages could take up to a minute. Page rendering was never the problem (about 40 ms for the Feeds page with 200 feeds, and under 0.1 seconds with the scheduler delivering in the background). The stall came only from idle connections: it showed up on gunicorn 27 and not on gunicorn 23, and it does not happen at all on waitress. Docker setups need no change: stop, pull, start.
+Why: Clicking between pages could take up to a minute. Page rendering was never the problem (about 40 ms for the Feeds page with 200 feeds, and under 0.1 seconds with the scheduler delivering in the background). The stall came only from idle connections: it showed up on gunicorn 27 and not on gunicorn 23, and it does not happen at all on waitress. Docker setups need no change: stop, pull, start.
 
-2026.12.09 - Performance
+## 2026.12.09 - Performance
 
 * Pages, CSS, JS and status updates are gzip-compressed by the app (standard library only, no new packages). The Feeds page with 200 feeds went from 1,030 KB to 37 KB per load.
 * CSS, JS and the favicon no longer carry the session cookie or "Vary: Cookie". Cloudflare, nginx and other caching proxies refused to cache them because of the cookie. Pages and status updates still renew it, so an open dashboard stays signed in.
@@ -49,9 +77,9 @@ Reasons for changes: clicking between pages could take up to a minute. Page rend
 * The dashboard only touches a row when its values changed, only re-sorts when the order changed, and no longer writes the sort choice to localStorage on every poll. Timestamp tooltips use one shared date formatter. Browser main-thread time during live updates roughly halved or better in testing (515 to 193 ms per 30 seconds in manual order, 831 to 386 ms sorted by status).
 * Tests: 92 to 97.
 
-Reasons for changes: the interface was slow. Measured with 200 feeds in headless Chrome against gunicorn run the way the container runs it, with a stand-in scheduler keeping a few feeds checking. Server time per page was not the problem (about 40 ms for the Feeds page); the size of what was sent, how often, and how much of the page was rewritten each time were. The data format did not change: upgrading is stop, pull, start, and rolling back works on the same data folder.
+Why: The interface was slow. Measured with 200 feeds in headless Chrome against gunicorn run the way the container runs it, with a stand-in scheduler keeping a few feeds checking. Server time per page was not the problem (about 40 ms for the Feeds page); the size of what was sent, how often, and how much of the page was rewritten each time were. The data format did not change: upgrading is stop, pull, start, and rolling back works on the same data folder.
 
-2026.12.06 - New features / Security patches
+## 2026.12.06 - New features / Security patches
 
 * Digests: a Digests page and an Add digest button. A digest collects a feed's new articles and sends a list of linked headlines every few hours or days, optionally at a set time of day in the browser's time zone. Long digests are split into numbered parts under each service's length limit and keep sending until caught up. Send digest now sends what is waiting.
 * Alerts: an Alerts page with current problems, history, and where alerts go. A feed whose checks fail, or whose posts are refused, for longer than its alert time raises one alert and later one recovery notice. On for every feed by default, 24 hours, changeable or switched off per feed. Without an alert destination they are only listed on the page. The navigation shows how many feeds have an open alert.
@@ -67,9 +95,9 @@ Reasons for changes: the interface was slow. Measured with 200 feeds in headless
 * New packages: pyotp, qrcode, defusedxml, tzdata.
 * Tests: 60 to 92, including attempts to get around the second sign-in step.
 
-Reasons for changes: requested features. The upgrade was checked by running the previous release's entrypoint on a data folder, stopping it, and starting this one on the same folder: the data was upgraded with nothing reposted, and rolling back started cleanly.
+Why: Requested features. The upgrade was checked by running the previous release's entrypoint on a data folder, stopping it, and starting this one on the same folder: the data was upgraded with nothing reposted, and rolling back started cleanly.
 
-2026.12.05 - Backend overhaul / Security patches
+## 2026.12.05 - Backend overhaul / Security patches
 
 * Restructured the code into the `prss/` package, one feature per file. `prss_core.py` (917 lines), `scheduler.py` (738), `main_web.py` (1118) and `destinations.py` (552) became small files grouped by area: storage, migrate, config, users, state, feeds, fetch, articles, destinations, scheduler, web. The largest Python file is now about 150 lines.
 * Data migrations: `run_migrations.py` owns the order and each upgrade step is its own file. They still run on every start, before anything else, and do nothing once the data is current.
@@ -93,9 +121,9 @@ Reasons for changes: requested features. The upgrade was checked by running the 
 * Data files are in `.gitignore` for installs that run from the project folder.
 * Tests: 38 to 60. New upgrade tests start from a data folder written by the previous release, from pre-SQLite files, from schema 1 and 2 databases, and from the single-user `user.json`. CI also runs pyflakes and checks every script's syntax.
 
-Reasons for changes: the four big files had grown past the point where one feature could be read on its own. Splitting them made the duplicate-post and migration logic auditable file by file, and the review along the way found the bugs above. The upgrade was checked by running the previous release's entrypoint on a data folder, stopping it, and starting this one on the same folder: nothing was reposted, the next new article was posted, and existing accounts signed in.
+Why: The four big files had grown past the point where one feature could be read on its own. Splitting them made the duplicate-post and migration logic auditable file by file, and the review along the way found the bugs above. The upgrade was checked by running the previous release's entrypoint on a data folder, stopping it, and starting this one on the same folder: nothing was reposted, the next new article was posted, and existing accounts signed in.
 
-2026.11.26 - Backend overhaul / Security patches
+## 2026.11.26 - Backend overhaul / Security patches
 
 * Articles whose guid or link changes on every download (fresh `utm_` tracking parameters, random guids) are no longer posted again on each check. Every article is also remembered by title plus date, and entries without a guid by title plus cleaned-up link.
 * A post that times out after the destination received it is no longer retried, which used to post it once per check. Matrix posts use a fixed transaction id per article, so they are still retried safely.
@@ -126,4 +154,4 @@ Reasons for changes: the four big files had grown past the point where one featu
 * Removed `convert_config.sh`; the app has converted old configs on its own for several versions.
 * Added a test suite, GitHub Actions checks, `maintenance.md` and this file.
 
-Reasons for changes: an audit for duplicate posts, lockups and security holes. Most of the duplicate cases were reproduced against a local feed and destination before being fixed, and the test suite keeps them fixed.
+Why: An audit for duplicate posts, lockups and security holes. Most of the duplicate cases were reproduced against a local feed and destination before being fixed, and the test suite keeps them fixed.

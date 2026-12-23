@@ -41,7 +41,9 @@ func ProvisioningURI(username, secret string) string {
 	v := url.Values{}
 	v.Set("secret", secret)
 	v.Set("issuer", Issuer)
-	return "otpauth://totp/" + url.PathEscape(Issuer) + ":" + url.PathEscape(username) + "?" + v.Encode()
+	// Encode writes a space as "+", which some apps show as it is.
+	query := strings.ReplaceAll(v.Encode(), "+", "%20")
+	return "otpauth://totp/" + url.PathEscape(Issuer) + ":" + url.PathEscape(username) + "?" + query
 }
 
 // Key is the otp key for the QR code image.

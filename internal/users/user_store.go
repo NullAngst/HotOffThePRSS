@@ -3,6 +3,7 @@ package users
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"log"
 	"os"
 	"sort"
@@ -92,7 +93,8 @@ func (u *User) MarshalJSON() ([]byte, error) {
 // Load reads user.json. A missing or empty file means no accounts yet. With
 // strict a damaged file returns *StoreError: the web UI relies on that to
 // refuse first-time setup, since treating a damaged file as "no users" would
-// let anyone who reaches the page create a new Owner over it.
+// let anyone who reaches the page create a new Owner over it. A file that
+// parses but holds no usable account counts as damaged too.
 func Load(strict bool) ([]*User, error) {
 	b, err := os.ReadFile(storage.UserFile)
 	if os.IsNotExist(err) {
@@ -102,6 +104,13 @@ func Load(strict bool) ([]*User, error) {
 	if err == nil && len(bytes.TrimSpace(b)) > 0 {
 		raw, err = config.Decode(bytes.TrimPrefix(b, []byte("\xef\xbb\xbf")))
 	}
+	var list []*User
+	if err == nil {
+		list, _ = Normalize(raw)
+		if empty, ok := raw.([]any); len(list) == 0 && !(ok && len(empty) == 0) {
+			err = errors.New("it holds no usable account")
+		}
+	}
 	if err != nil {
 		if strict {
 			return nil, &StoreError{err.Error()}
@@ -109,7 +118,6 @@ func Load(strict bool) ([]*User, error) {
 		log.Printf("Warning: user.json unreadable (%v).", err)
 		return nil, nil
 	}
-	list, _ := Normalize(raw)
 	return list, nil
 }
 

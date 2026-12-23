@@ -82,10 +82,9 @@ func recordSourceResults(f config.Feed, results []sourceResult, now float64) (st
 			upd["error"], upd["failures"] = r.res.Error, n
 			failed = append(failed, failure{r.url, r.res.Error, n})
 		} else {
+			// The cache headers are saved by finishCheck, once it is known
+			// whether every article was delivered.
 			upd["error"], upd["failures"], upd["last_success"] = nil, 0, now
-			if !r.res.NotModified {
-				upd["etag"], upd["modified"] = nilIfEmpty(r.res.Etag), nilIfEmpty(r.res.Modified)
-			}
 		}
 		if r.res.RedirectedTo != "" && redirected == "" {
 			redirected, redirectCode = r.res.RedirectedTo, r.res.RedirectCode

@@ -135,3 +135,12 @@ func TestManagersAndRoles(t *testing.T) {
 	st, page = b.post("/settings/users/delete/"+list[1].ID, url.Values{})
 	must(t, st == 200 && strings.Contains(page, "Deleted helper"), "delete: %s", page)
 }
+
+func TestOversizedUploadGoesBackToItsPage(t *testing.T) {
+	b := signedIn(t)
+	req, _ := http.NewRequest("POST", b.srv.URL+"/feeds/opml/import", strings.NewReader("x="+strings.Repeat("x", 6<<20)))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Referer", b.srv.URL+"/feeds/opml")
+	resp, err := b.client.Do(req)
+	must(t, err == nil && resp.Request.URL.Path == "/feeds/opml", "landed on %v %v", resp, err)
+}
