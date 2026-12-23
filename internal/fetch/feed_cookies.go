@@ -9,16 +9,18 @@ import (
 
 // cookieTransport adds a feed's pasted cookies, exactly as pasted, to
 // requests for the feed's own host and its subdomains. A redirect to another
-// site never receives them.
+// site never receives them, and neither does an unencrypted address when the
+// feed's own is https://.
 type cookieTransport struct {
 	base    http.RoundTripper
 	host    string
+	https   bool // the feed's address is https://
 	cookies []config.Cookie
 }
 
 func (t *cookieTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	h := strings.ToLower(req.URL.Hostname())
-	if len(t.cookies) == 0 || (h != t.host && !strings.HasSuffix(h, "."+t.host)) {
+	if len(t.cookies) == 0 || (h != t.host && !strings.HasSuffix(h, "."+t.host)) || (t.https && req.URL.Scheme != "https") {
 		return t.base.RoundTrip(req)
 	}
 	pasted := map[string]bool{}

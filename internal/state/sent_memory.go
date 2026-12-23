@@ -70,6 +70,11 @@ func KnownIDs(q storage.Querier, key string, ids []string) (map[string]bool, err
 			}
 			known[id] = true
 		}
+		// A read that broke off would make sent articles look new.
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return nil, err
+		}
 		rows.Close()
 	}
 	return known, nil

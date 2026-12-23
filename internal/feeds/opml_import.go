@@ -1,12 +1,13 @@
 package feeds
 
 import (
-	"bytes"
 	"encoding/xml"
+	"io"
 	"strings"
 
 	"github.com/NullAngst/HotOffThePRSS/internal/config"
 	"github.com/NullAngst/HotOffThePRSS/internal/destinations"
+	"github.com/NullAngst/HotOffThePRSS/internal/feedparse"
 	"github.com/NullAngst/HotOffThePRSS/internal/httpurl"
 	"github.com/NullAngst/HotOffThePRSS/internal/pyvalue"
 	"github.com/NullAngst/HotOffThePRSS/internal/users"
@@ -78,11 +79,13 @@ func walk(list []inOutline, out *[]FoundFeed) {
 	}
 }
 
-// ParseOPML reads the feeds in file order.
+// ParseOPML reads the feeds in file order. Desktop readers write the file in
+// whatever encoding their system uses, so it is decoded like a feed first.
 func ParseOPML(data []byte) ([]FoundFeed, error) {
 	var doc inDoc
-	d := xml.NewDecoder(bytes.NewReader(data))
+	d := xml.NewDecoder(strings.NewReader(feedparse.Text(data)))
 	d.Strict = true
+	d.CharsetReader = func(_ string, r io.Reader) (io.Reader, error) { return r, nil } // already decoded
 	if err := d.Decode(&doc); err != nil {
 		return nil, &users.ActionError{Msg: "That file is not valid OPML (" + err.Error() + ")."}
 	}

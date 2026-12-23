@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"log"
+	"sync"
 
 	"github.com/NullAngst/HotOffThePRSS/internal/casefold"
 	"github.com/NullAngst/HotOffThePRSS/internal/state"
@@ -11,12 +12,13 @@ import (
 )
 
 // dummyHash is checked when the username does not exist, so the response
-// time does not reveal whether it does.
-var dummyHash = func() string {
+// time does not reveal whether it does. Made at the first sign-in: "prss
+// healthcheck" runs once a minute and has no use for a 32 MB hash.
+var dummyHash = sync.OnceValue(func() string {
 	b := make([]byte, 16)
 	_, _ = rand.Read(b)
 	return HashPassword(hex.EncodeToString(b))
-}()
+})
 
 // Throttled means too many attempts failed recently.
 type Throttled struct{ Seconds int }
@@ -71,17 +73,13 @@ func SignIn(list []*User, username, password, address string) (*User, error) {
 		return nil, err
 	}
 	keys := state.ThrottleKeys(address, username)
-	if wait := state.SecondsToWait(db, keys); wait > 0 {
-		return nil, &Throttled{wait}
-	}
 	u := findByName(list, username)
-	stored := dummyHash
+	stored := dummyHash()
 	if u != nil {
 		stored = u.Password
 	}
-	if !CheckPassword(stored, password) || u == nil {
-		_ = state.RecordFailure(db, keys)
-		return nil, nil
+	if ok, err := tryPassword(stored, password, keys); err != nil || !ok || u == nil {
+		return nil, err
 	}
 	_ = state.ClearUserKey(db, keys)
 	upgradeHash(u, password)

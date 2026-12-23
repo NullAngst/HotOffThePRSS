@@ -33,6 +33,22 @@ func NoMentions(s string) string {
 	return strings.ReplaceAll(s, "@", "@\u200b")
 }
 
+// linkNoMentions does the same for an address, where a zero-width space
+// would break the link. %40 is the same character to the site. Mastodon and
+// Medium have an @ in every address.
+func linkNoMentions(link string) string {
+	host := strings.Index(link, "://")
+	if host < 0 {
+		return NoMentions(link)
+	}
+	path := strings.IndexByte(link[host+3:], '/')
+	if path < 0 {
+		return NoMentions(link)
+	}
+	path += host + 3
+	return NoMentions(link[:path]) + strings.ReplaceAll(link[path:], "@", "%40")
+}
+
 // MarkdownLinkText escapes a title for use as [link text].
 func MarkdownLinkText(title string) string {
 	r := strings.NewReplacer(`\`, `\\`, "[", `\[`, "]", `\]`)

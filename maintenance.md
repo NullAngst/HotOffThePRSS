@@ -39,9 +39,10 @@ Behaviour changes are what the tests are for. The CI Docker job builds exactly w
 | Default User-Agent | `internal/fetch/user_agent.go` | Computed from the date on Chrome's four-week schedule. If Chrome changes its cadence, update `chromeBase`, `chromeBaseVersion` and `chromeCycle` |
 | Destination APIs | `internal/destinations/send_*.go` | Send test to one destination of each type you use. Breaking API changes show up there first, and each service's code is in its own file |
 | Discord, Slack, Telegram limits | the `*Limit` constants at the top of each `send_*.go` | Title 256, embed description 4096, Telegram 4096, Slack section 3000. Check the services' docs if posts start getting refused |
-| Digest length limits | the `*DigestMax` constants in each `send_*.go` | Characters per digest message. Lower one if a service starts refusing long digests |
+| Digest length limits | the `*DigestMax` constants in each `send_*.go` | Size of one digest message: bytes for Matrix and ntfy, characters for the rest (the last column of `services` in `send_article.go`). Lower one if a service starts refusing long digests |
 | Tracking parameter list | `trackingParam` in `internal/articles/entry_identity.go` | If a feed's links carry a new click-tracking parameter that changes every download, add it here |
-| Feed parser | `internal/feedparse` | Written to match Python feedparser's ids and dates, so the switch from Python reposted nothing. `internal/articles/testdata` holds real-world feeds with feedparser's output. Add a feed there when one parses wrong |
+| Feed parser | `internal/feedparse` | Written to match Python feedparser's ids and dates, so the switch from Python reposted nothing. `internal/articles/testdata` holds real-world feeds with feedparser's output. Add a feed there when one parses wrong. Broken markup is repaired in `markup_repair.go`, only after a normal parse broke off |
+| Password hashing cost | `internal/users/password_attempt.go`, `password_hash.go` | `MaxParallelSignIns` times 32 MB is the most memory sign-ins can take. If the scrypt cost goes up, that product goes up with it |
 | Page speed | `internal/web/response_compress.go`, `static_files.go`, `session_cookie.go` | In the browser's dev tools, Network tab, reload the Feeds page. The page and `/api/status` should say `gzip`, CSS and JS should come from cache with no `Set-Cookie`, and `/api/status` should repeat about every 10 seconds while nothing is queued. `internal/web/web_test.go` checks the headers |
 | Python-release fixture | `internal/migrate/testdata/python_release` | A data folder written by the last Python release, with the script that made it. Keep it. When a release changes the data format, add a new fixture next to it rather than replacing it, so every upgrade path stays tested |
 
@@ -59,7 +60,7 @@ GitHub Actions runs the same checks, plus a Docker build and health check, on ev
 
 The code follows one rule: one feature per file, named for what it does, so a feature can be audited by reading one file.
 
-- A new destination service: an entry in `internal/destinations/destination_types.go`, a new `send_<service>.go` with the sender, the text sender, the digest sender, a digest line function and a digest budget, and one line in `services` in `send_article.go`.
+- A new destination service: an entry in `internal/destinations/destination_types.go`, a new `send_<service>.go` with the sender, the text sender, the digest sender, a digest line function and a digest budget, and one line in `services` in `send_article.go`, which also says how template values and links are escaped and whether the budget counts characters or bytes.
 - A new data format: bump `DBSchemaVersion` in `internal/storage/db_schema.go` or `Version` in `internal/config/config_types.go`, add the step to `internal/migrate/run_migrations.go`, and add a test that starts from the old format.
 - A new step in a feed check: a new file in `internal/scheduler` and a call in `check_feed.go`, which is the only file that knows the order.
 - A new page: a `routes_<area>.go` in `internal/web`, its routes added in `routes.go`, its template in `templates`. Anything that reads or writes data goes in `internal/feeds`, `internal/users` or `internal/state`, never in the route.
@@ -85,6 +86,7 @@ Nothing needs pruning by hand. The scheduler trims the seen-article memory, the 
 | Permission denied errors after an update | `PUID`/`PGID` do not match the data folder's owner and the container could not change it. Fix the owner on the host, or set `PUID=0` |
 | A feed posts the same story again | Look at the story's links in the raw feed for a parameter that changes each time and add it to `trackingParam` in `internal/articles/entry_identity.go`. Then open an issue with the feed address |
 | A feed stopped posting, log mentions its keyword filters | A regular expression filter uses lookahead, lookbehind or backreferences, which Go does not support. Rewrite it on the feed's edit page |
+| Deliveries say "Redirected" | The destination's address moved, usually from http:// to https://. Enter the new one on the feed's edit page. The waiting articles go out at the next check |
 | Someone lost their authenticator | The Owner (or a Super Admin, for Admins) uses Remove 2FA in Settings, People. For the Owner: `docker exec -it hotofftheprss prss reset-2fa OWNERNAME` |
 | A digest never arrives | Check the Digests page: "waiting" counts what is queued and Next shows when it goes. A failing destination keeps its articles queued until the next digest time and raises an alert |
 | Container restarts in a loop, log says it takes over data from the last Python release only | The data folder is from an older Python version. `Docker/README.md` has the steps to bring it up to date |

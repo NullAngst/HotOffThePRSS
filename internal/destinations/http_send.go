@@ -58,7 +58,7 @@ func httpClient() *http.Client {
 	defer clientMu.Unlock()
 	want := [2]time.Duration{HTTPTimeout, ConnectTimeout}
 	if cachedClient == nil || cachedFor != want {
-		cachedClient = &http.Client{Transport: &http.Transport{
+		cachedClient = &http.Client{CheckRedirect: checkRedirect, Transport: &http.Transport{
 			Proxy:                 http.ProxyFromEnvironment,
 			DialContext:           (&net.Dialer{Timeout: ConnectTimeout, KeepAlive: 30 * time.Second}).DialContext,
 			TLSHandshakeTimeout:   ConnectTimeout,
@@ -135,11 +135,11 @@ func pauseForBucket(h http.Header) {
 	if h.Get("X-RateLimit-Remaining") != "0" {
 		return
 	}
-	wait, err := strconv.ParseFloat(h.Get("X-RateLimit-Reset-After"), 64)
+	seconds, err := strconv.ParseFloat(h.Get("X-RateLimit-Reset-After"), 64)
 	if err != nil {
-		wait = 1
+		seconds = 1
 	}
-	time.Sleep(time.Duration(min(wait, 10) * float64(time.Second)))
+	wait(time.Duration(min(seconds, 10) * float64(time.Second)))
 }
 
 func classify(status int, body []byte, configErrors []string) Result {
@@ -150,6 +150,8 @@ func classify(status int, body []byte, configErrors []string) Result {
 	switch {
 	case status == 401 || status == 403 || status == 404 || status == 410:
 		return Result{Message: msg("Rejected") + "; check the address and token"}
+	case status == 408: // the server never got the whole request
+		return Result{Message: msg("The service timed out")}
 	case status >= 400 && status < 500:
 		low := strings.ToLower(detail)
 		for _, p := range configErrors {
@@ -233,13 +235,18 @@ func send(r request) Result {
 			pauseForBucket(resp.Header)
 			return Result{OK: true, Message: "Sent"}
 		}
+		if resp.StatusCode >= 300 && resp.StatusCode < 400 {
+			return redirected(resp)
+		}
 		if resp.StatusCode != 429 {
 			return classify(resp.StatusCode, reply, r.ConfigErrors)
 		}
 		// Waiting after the last attempt only held up the destination's queue.
 		if attempt+1 < attempts {
-			wait := time.Duration(max(retryAfter(reply, resp.Header), 0.5) * float64(time.Second))
-			time.Sleep(min(wait, maxWait))
+			asked := time.Duration(max(retryAfter(reply, resp.Header), 0.5) * float64(time.Second))
+			if !wait(min(asked, maxWait)) {
+				return Result{Message: "Rate limited when the program was stopped"}
+			}
 		}
 	}
 	return Result{Message: "Still rate limited after retries"}

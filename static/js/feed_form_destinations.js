@@ -66,7 +66,7 @@
         if (hooks.querySelectorAll(".hook-row").length > 1 || !form.matches("#feed-form")) {
           row.remove();
         } else {
-          row.querySelectorAll("input").forEach(function (i) { i.value = ""; });
+          row.querySelectorAll("input, textarea").forEach(function (i) { i.value = ""; });
           applyType(row);
           row.querySelector(".hook-result").textContent = "";
         }

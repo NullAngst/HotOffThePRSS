@@ -99,6 +99,10 @@ func DropOrphans(q storage.Querier, live map[[2]string]bool) error {
 			gone = append(gone, p)
 		}
 	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
 	rows.Close()
 	for _, p := range gone {
 		if _, err := q.Exec("DELETE FROM digest_queue WHERE feed_id = ? AND webhook = ?", p[0], p[1]); err != nil {

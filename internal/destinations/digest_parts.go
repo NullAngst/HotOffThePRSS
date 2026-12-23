@@ -1,20 +1,17 @@
 package destinations
 
-import (
-	"fmt"
-
-	"github.com/NullAngst/HotOffThePRSS/internal/pyvalue"
-)
+import "fmt"
 
 // SplitLines groups consecutive lines so each group, joined with newlines,
-// is at most budget characters. A single line longer than that is cut.
-func SplitLines(lines []string, budget int) [][]string {
+// is at most budget long by the service's measure. A single line longer than
+// that is cut.
+func SplitLines(lines []string, budget int, m Measure) [][]string {
 	var parts [][]string
 	var current []string
 	size := 0
 	for _, line := range lines {
-		line = pyvalue.Cut(line, budget)
-		n := pyvalue.Len(line)
+		line = m.Cut(line, budget)
+		n := m.Len(line)
 		extra := n
 		if len(current) > 0 {
 			extra++

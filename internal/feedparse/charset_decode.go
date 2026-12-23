@@ -117,6 +117,12 @@ func decodeBody(body []byte, contentType string) (string, string) {
 	return string(head), "utf-8"
 }
 
+// Text decodes any XML document by its byte order mark or declaration.
+func Text(body []byte) string {
+	s, _ := decodeBody(body, "")
+	return s
+}
+
 // validXML drops characters XML does not allow, which would otherwise stop
 // the parser on the first stray control character.
 func validXML(s string) string {

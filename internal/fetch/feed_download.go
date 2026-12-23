@@ -175,7 +175,7 @@ func FetchFeed(rawURL string, o Options) Result {
 	jar, _ := cookiejar.New(nil)
 	var hops []hop
 	client := &http.Client{
-		Transport: &cookieTransport{base: transport, host: strings.ToLower(u.Hostname()), cookies: pasted},
+		Transport: &cookieTransport{base: transport, host: strings.ToLower(u.Hostname()), https: u.Scheme == "https", cookies: pasted},
 		Jar:       jar,
 		CheckRedirect: func(r *http.Request, via []*http.Request) error {
 			if len(via) >= 30 {

@@ -103,7 +103,7 @@ func TestDiscordTemplatePingsOnlyFromTemplate(t *testing.T) {
 
 func TestTemplateOnlyTokensAreReplaced(t *testing.T) {
 	a := destinations.Article{Title: "T {link}", Link: "https://x.test/", FeedName: "F"}
-	got := destinations.RenderTemplate("{title} | {link} | {nope} | {title.__class__}", a, nil)
+	got := destinations.RenderTemplate("{title} | {link} | {nope} | {title.__class__}", a, nil, nil)
 	if got != "T {link} | https://x.test/ | {nope} | {title.__class__}" {
 		t.Fatal(got)
 	}

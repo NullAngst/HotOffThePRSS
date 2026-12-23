@@ -162,7 +162,7 @@ Rolling back works: stop the Go version and start the Python one at commit `ab2a
 | Waiting for first check | Added but not checked yet |
 | Paused | Skipped until resumed |
 
-A red delivery message means the destination refused the post or could not be reached. A 401, 403 or 404 usually means a deleted webhook, a revoked token or a bot that lost access. Those articles stay queued and go out once the destination is fixed.
+A red delivery message means the destination refused the post or could not be reached. A 401, 403 or 404 usually means a deleted webhook, a revoked token or a bot that lost access. Those articles stay queued and go out once the destination is fixed. "Redirected" means the address has moved, usually from http:// to https://, and a post does not survive that kind of redirect. Those stay queued too; enter the new address. "Refused the post" means the service turned down that article itself, so it is not tried again.
 
 If Check now or Send test report that a request was redirected or blocked before it reached the app, something in front of it (Cloudflare Access, Authelia, Authentik, a firewall) intercepted it. Check now then falls back to a normal page submit, which follows the redirect.
 
@@ -176,7 +176,7 @@ Why would an article post twice? Usually because the feed changed it slightly, o
 
 - **Changing ids.** Some feeds put a fresh tracking parameter (`utm_source=...`) in every link, or a new guid on every download. Each article is also remembered by its title plus publish date, and, for entries without a guid, its title plus link with tracking parameters, `www.` and the scheme stripped. A changed id alone no longer makes an article look new.
 - **Posts that time out.** If a destination accepts a post but the answer never arrives, the article is not retried, since retrying would post it a second time. The delivery log says so. Matrix is the exception: it is retried with the same transaction id, which the homeserver drops if it already has it.
-- **Crashes and database errors.** An article is recorded as sent before the request goes out. A clean failure removes the record so the next check retries it. A crash, a full disk or a locked database after the post can only lose that one post, never repeat it on every check.
+- **Crashes and database errors.** An article is recorded as sent before the request goes out. A clean failure removes the record so the next check retries it, and that check downloads the feed in full, since a feed that did not change would otherwise not be read again. A crash, a full disk or a locked database after the post can only lose that one post, never repeat it on every check.
 - **Two feeds, one destination.** Feeds that share a destination take turns, so a shared article is posted once.
 - **Two schedulers.** Only one scheduler runs per data folder.
 - **Long pauses.** Memory of an article is dropped 30 days after the feed last showed it. A source that has not been read for about four weeks (paused, or failing) has its articles marked as seen again instead of posted, and every source is downloaded in full at least every 6 hours so a feed that only answers "not modified" keeps its memory fresh.
@@ -204,7 +204,7 @@ Each destination remembers what it has received on its own. If Discord rejects a
 Open Digests, then Add digest. A digest is a feed whose new articles are collected and sent together on a schedule, as a list of headlines that each link to the article, newest first.
 
 - Send every few hours or every few days. Optionally at a time of day: "every 1 day at 08:00" sends each morning at 8, and "every 6 hours at 08:00" sends at 02:00, 08:00, 14:00 and 20:00. The time is in the time zone of the browser that saved the digest, and it follows daylight saving changes.
-- A digest that does not fit one message is split into numbered parts: about 4000 characters for Discord, 3000 for Slack, 3800 for Telegram, more for the others. Very long digests send 25 parts at a time and carry on at the next check until they have caught up.
+- A digest that does not fit one message is split into numbered parts: about 4000 characters for Discord, 3000 for Slack, 3800 for Telegram, 3000 bytes for ntfy, more for the others. Very long digests send 25 parts at a time and carry on at the next check until they have caught up.
 - Send digest now on the Digests page sends what is waiting right away.
 - Keyword filters and alerts work the same as for any feed. Message templates do not apply to digests.
 - A feed can be switched between instant posting and a digest on its edit page. Anything still waiting is sent at the next check when switching back.
@@ -228,7 +228,7 @@ A word or phrase matches whole words in the title and summary, ignoring case, so
 
 ## Message templates
 
-Each destination has an optional Message template. Empty means the usual format. With one, the rendered text is sent instead.
+Each destination has an optional Message template. Empty means the usual format. With one, the rendered text is sent instead. If it comes out empty for an article (`{summary}` when there is none), that article gets the usual format.
 
 | Placeholder | Becomes |
 |---|---|
@@ -272,7 +272,7 @@ The field also accepts one `name=value` per line, a cookies.txt export, or the J
 
 Notes:
 
-- Cookies are sent only to the feed's own host, never to a site it redirects to.
+- Cookies are sent only to the feed's own host, never to a site it redirects to. If the feed's address is https://, they are never sent to an http:// one.
 - If the site answers with a login page or a 401/403, the feed shows an error saying the cookies may have expired. Paste fresh ones.
 - Changing a feed's cookies re-seeds its destinations, so threads that only appear once signed in are marked as seen instead of posted in a burst.
 - Some sites tie a session to the browser that created it. If cookies alone do not work, also paste that browser's User-Agent.
@@ -285,9 +285,9 @@ Notes:
 | Super Admin | Yes | Admins only | Feeds |
 | Admin | Yes | No | No |
 
-The Owner can not be deleted or demoted. Changing or resetting a password, or turning two-factor sign-in on or off, signs that account out everywhere else. Removing someone's two-factor sign-in follows the same rule as other changes to their account: the Owner can for anyone, a Super Admin for Admins. Repeated failed sign-ins are slowed down, per address and username and per address alone.
+The Owner can not be deleted or demoted. Changing or resetting a password, or turning two-factor sign-in on or off, signs that account out everywhere else. Removing someone's two-factor sign-in follows the same rule as other changes to their account: the Owner can for anyone, a Super Admin for Admins. Repeated wrong passwords are slowed down everywhere one is asked for, per address and username and per address alone. At most four passwords are checked at once, since each check takes 32 MB of memory.
 
-If `user.json` becomes unreadable, sign-in and first-time setup are both blocked until it is fixed, so nobody can create a new Owner over a damaged file. If `config.json` becomes unreadable, feeds can not be changed until it is fixed or a backup is restored, and the scheduler stops checking without touching any memory.
+If `user.json` becomes unreadable, or holds no usable account, sign-in and first-time setup are both blocked until it is fixed, so nobody can create a new Owner over a damaged file. If `config.json` becomes unreadable, feeds can not be changed until it is fixed or a backup is restored, and the scheduler stops checking without touching any memory.
 
 ## Configuration
 

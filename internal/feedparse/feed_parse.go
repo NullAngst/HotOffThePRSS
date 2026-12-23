@@ -202,16 +202,33 @@ func writeStartTag(b *strings.Builder, se xml.StartElement) {
 func Parse(body []byte, contentType string) (*Feed, error) {
 	text, enc := decodeBody(body, contentType)
 	text = upperHexRef.ReplaceAllString(validXML(text), "&#x$1;")
+	p, err := parseText(text, enc)
+	if err != nil {
+		// Broken markup ended the document early. Keep whichever attempt
+		// found more articles.
+		if again, err2 := parseText(repairMarkup(text), enc); err2 == nil || len(again.feed.Entries) > len(p.feed.Entries) {
+			p, err = again, err2
+		}
+	}
+	if p.root == "" && err != nil {
+		return nil, ErrNotFeed
+	}
+	return p.feed, nil
+}
+
+func parseText(text, enc string) (*parser, error) {
 	d := xml.NewDecoder(strings.NewReader(text))
 	d.Strict = false
 	d.Entity = xml.HTMLEntity
 	d.CharsetReader = func(_ string, r io.Reader) (io.Reader, error) { return r, nil }
 	p := &parser{feed: &Feed{}, enc: enc}
 	err := p.run(d)
-	if p.root == "" && err != nil {
-		return nil, ErrNotFeed
+	if n := len(p.feed.Entries); err != nil && p.entry != nil && n > 0 {
+		// The article it broke off in may lack its id or date. Posted like
+		// that, it would be posted again once it is complete.
+		p.feed.Entries = p.feed.Entries[:n-1]
 	}
-	return p.feed, nil
+	return p, err
 }
 
 type parser struct {
